@@ -1,0 +1,293 @@
+'use strict';
+/*
+ * شهري ستاي: خادم الموقع وواجهة البيانات.
+ * يخدم صفحات الموقع ويتعامل مع قاعدة بيانات PostgreSQL، والاثنان داخل المملكة.
+ * لا توجد أي مفاتيح أو اتصال بقاعدة البيانات من المتصفح.
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const { Pool } = require('pg');
+
+const PORT = Number(process.env.PORT) || 80;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const MAX_BODY = 8 * 1024;
+
+/* ───────── قاعدة البيانات ───────── */
+const pool = process.env.DATABASE_URL
+  ? new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 5,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 5000,
+    })
+  : null;
+if (pool) pool.on('error', (e) => console.error('[db] pool error:', e.message));
+let dbReady = false;
+
+const SEED_UNITS = [
+  ['استوديو مفروش أنيق، برج السلامة', 'studio', 'السلامة', 1, 1, 45, true, 2600, ['الماء', 'الصيانة الدورية', 'موقف خاص'], ['الكهرباء']],
+  ['استوديو ببلكونة، برج السلامة', 'studio', 'السلامة', 1, 1, 50, true, 2800, ['الماء', 'الصيانة الدورية'], ['الكهرباء']],
+  ['شقة غرفتين مفروشة، برج السلامة', 'apartment', 'السلامة', 2, 2, 95, true, 3800, ['الماء', 'الصيانة الدورية', 'موقف خاص'], ['الكهرباء']],
+];
+
+async function districtId(client, name) {
+  if (!name) return null;
+  const city = await client.query("select id from cities where name_ar = 'جدة'");
+  const cityId = city.rows[0].id;
+  const r = await client.query(
+    `insert into districts (city_id, name_ar) values ($1, $2)
+     on conflict (city_id, name_ar) do update set name_ar = excluded.name_ar returning id`,
+    [cityId, name]
+  );
+  return r.rows[0].id;
+}
+
+/* نقل الوحدات مرة واحدة من القاعدة السابقة إذا كانت القاعدة الجديدة فارغة */
+async function importPreviousListings(client) {
+  const url = process.env.LEGACY_LISTINGS_URL;
+  const key = process.env.LEGACY_LISTINGS_KEY;
+  if (!url || !key) return 0;
+  const res = await fetch(url, {
+    headers: { apikey: key, Authorization: 'Bearer ' + key },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error('legacy source answered ' + res.status);
+  const rows = await res.json();
+  if (!Array.isArray(rows)) throw new Error('legacy source returned no list');
+  const cityId = (await client.query("select id from cities where name_ar = 'جدة'")).rows[0].id;
+  let n = 0;
+  for (const u of rows) {
+    if (!u || !u.title || !u.unit_type || u.monthly_price == null) continue;
+    const dId = await districtId(client, u.districts && u.districts.name_ar);
+    await client.query(
+      `insert into listings
+        (title, unit_type, city_id, district_id, lat, lng, beds, baths, area_m2, furnished,
+         monthly_price, price_includes, price_excludes, min_months, max_months, available_from,
+         ad_license_number, ad_license_state, ad_license_expiry, verified_via, status,
+         cover_url, photos, published_at)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`,
+      [
+        u.title, u.unit_type, cityId, dId, u.lat, u.lng, u.beds, u.baths, u.area_m2, u.furnished,
+        u.monthly_price, JSON.stringify(u.price_includes || []), JSON.stringify(u.price_excludes || []),
+        u.min_months || 1, 12, u.available_from,
+        u.ad_license_number, u.ad_license_state || 'pending', u.ad_license_expiry,
+        u.verified_via || 'manual', u.status || 'published',
+        u.cover_url, JSON.stringify(u.photos || []), u.published_at,
+      ]
+    );
+    n++;
+  }
+  return n;
+}
+
+async function seedUnits(client) {
+  const cityId = (await client.query("select id from cities where name_ar = 'جدة'")).rows[0].id;
+  for (const [title, type, hood, beds, baths, area, furn, price, inc, exc] of SEED_UNITS) {
+    const dId = await districtId(client, hood);
+    await client.query(
+      `insert into listings (title, unit_type, city_id, district_id, beds, baths, area_m2, furnished,
+         monthly_price, price_includes, price_excludes, status, published_at, available_from)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'published', now(), current_date)`,
+      [title, type, cityId, dId, beds, baths, area, furn, price, JSON.stringify(inc), JSON.stringify(exc)]
+    );
+  }
+  return SEED_UNITS.length;
+}
+
+async function initDb() {
+  if (!pool) {
+    console.error('[db] DATABASE_URL is not set; the API will answer 503');
+    return;
+  }
+  const schema = fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8');
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await pool.query(schema);
+      const client = await pool.connect();
+      try {
+        await client.query('begin');
+        await client.query("select pg_advisory_xact_lock(771001)");
+        const c = await client.query('select count(*)::int as n from listings');
+        if (c.rows[0].n === 0) {
+          let n = 0;
+          try {
+            await client.query('savepoint legacy');
+            n = await importPreviousListings(client);
+            if (n) console.log('[db] imported ' + n + ' listings from the previous database');
+          } catch (e) {
+            await client.query('rollback to savepoint legacy');
+            console.error('[db] import from previous database skipped:', e.message);
+            n = 0;
+          }
+          if (!n) {
+            n = await seedUnits(client);
+            console.log('[db] seeded ' + n + ' opening units');
+          }
+        }
+        await client.query('commit');
+      } catch (e) {
+        await client.query('rollback').catch(() => {});
+        throw e;
+      } finally {
+        client.release();
+      }
+      dbReady = true;
+      console.log('[db] ready');
+      return;
+    } catch (e) {
+      console.error('[db] init attempt ' + attempt + ' failed:', e.message);
+      await new Promise((r) => setTimeout(r, Math.min(30000, 2000 * attempt)));
+    }
+  }
+}
+
+/* ───────── الملفات الثابتة ───────── */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const files = new Map();
+(function load(dir, prefix) {
+  for (const name of fs.readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (fs.statSync(full).isDirectory()) { load(full, prefix + name + '/'); continue; }
+    const ext = path.extname(name).toLowerCase();
+    const raw = fs.readFileSync(full);
+    const type = TYPES[ext] || 'application/octet-stream';
+    const compressible = /^(text\/|application\/(javascript|xml|manifest))/.test(type);
+    const entry = {
+      type, raw,
+      gz: compressible && raw.length > 1024 ? zlib.gzipSync(raw, { level: 9 }) : null,
+      cache: ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
+    };
+    files.set(prefix + name, entry);
+    if (ext === '.html') files.set(prefix + name.slice(0, -5), entry);
+  }
+})(PUBLIC_DIR, '/');
+if (files.has('/index.html')) files.set('/', files.get('/index.html'));
+
+const SEC_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Strict-Transport-Security': 'max-age=31536000',
+};
+
+function sendStatic(req, res, pathname) {
+  const f = files.get(pathname) || files.get(pathname.replace(/\/+$/, ''));
+  if (!f) return send(res, 404, 'text/plain; charset=utf-8', 'الصفحة غير موجودة', { 'Cache-Control': 'no-store' });
+  const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  const body = gz ? f.gz : f.raw;
+  const h = { ...SEC_HEADERS, 'Content-Type': f.type, 'Content-Length': body.length, 'Cache-Control': f.cache, Vary: 'Accept-Encoding' };
+  if (gz) h['Content-Encoding'] = 'gzip';
+  res.writeHead(200, h);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+function send(res, status, type, body, extra) {
+  const buf = Buffer.from(body);
+  res.writeHead(status, { ...SEC_HEADERS, 'Content-Type': type, 'Content-Length': buf.length, ...(extra || {}) });
+  res.end(buf);
+}
+function json(res, status, obj) {
+  send(res, status, 'application/json; charset=utf-8', JSON.stringify(obj), { 'Cache-Control': 'no-store' });
+}
+
+/* ───────── أدوات الواجهة ───────── */
+const hits = new Map();
+function limited(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (list.length >= 12) { hits.set(ip, list); return true; }
+  list.push(now); hits.set(ip, list);
+  return false;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some((t) => now - t < 10 * 60 * 1000)) hits.delete(k); }, 5 * 60 * 1000).unref();
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) reject(Object.assign(new Error('too large'), { status: 413 })); else chunks.push(c); });
+    req.on('end', () => { try { const v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); if (!v || typeof v !== 'object' || Array.isArray(v)) throw 0; resolve(v); } catch (_) { reject(Object.assign(new Error('bad json'), { status: 400 })); } });
+    req.on('error', reject);
+  });
+}
+const PHONE = /^(05\d{8}|\+?9665\d{8})$/;
+const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+
+/* ───────── المسارات ───────── */
+async function api(req, res, pathname) {
+  if (pathname === '/api/health') return json(res, dbReady ? 200 : 503, { ok: dbReady });
+  if (!dbReady) return json(res, 503, { error: 'الخدمة غير متاحة مؤقتاً' });
+
+  if (pathname === '/api/listings' && req.method === 'GET') {
+    const r = await pool.query(
+      `select l.id::int as id, l.title, l.unit_type, l.monthly_price::float8 as monthly_price, l.beds, l.baths, l.area_m2,
+              l.furnished, l.cover_url, l.price_includes, l.price_excludes, l.min_months, l.max_months,
+              case when d.id is null then null else json_build_object('name_ar', d.name_ar) end as districts
+         from listings l left join districts d on d.id = l.district_id
+        where l.status = 'published'
+        order by l.monthly_price asc, l.id asc`
+    );
+    return json(res, 200, r.rows);
+  }
+
+  if (req.method !== 'POST') return json(res, 405, { error: 'طريقة غير مدعومة' });
+  if (limited(req)) return json(res, 429, { error: 'محاولات كثيرة، حاول بعد قليل' });
+  const b = await readJson(req);
+
+  if (pathname === '/api/leads') {
+    const phone = text(b.phone, 16);
+    if (!phone || !PHONE.test(phone)) return json(res, 400, { error: 'رقم الجوال غير صحيح' });
+    const kind = ['notify', 'owner', 'b2b'].includes(b.kind) ? b.kind : 'notify';
+    await pool.query('insert into leads (kind, name, phone, city, source) values ($1,$2,$3,$4,$5)',
+      [kind, text(b.name, 120), phone, text(b.city, 60) || 'جدة', text(b.source, 60) || 'landing']);
+    return json(res, 201, { ok: true });
+  }
+
+  if (pathname === '/api/unit-inquiries') {
+    const phone = text(b.phone, 16);
+    if (!phone || !PHONE.test(phone)) return json(res, 400, { error: 'رقم الجوال غير صحيح' });
+    const listingId = Number(b.listing_id);
+    if (!Number.isInteger(listingId) || listingId < 1) return json(res, 400, { error: 'الوحدة غير محددة' });
+    const months = Number(b.months);
+    if (!Number.isInteger(months) || months < 1 || months > 12) return json(res, 400, { error: 'المدة من شهر إلى 12 شهر' });
+    const moveIn = typeof b.move_in === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.move_in) && !isNaN(Date.parse(b.move_in)) ? b.move_in : null;
+    const r = await pool.query(
+      `insert into unit_inquiries (listing_id, name, phone, move_in, months, note)
+       select l.id, $2, $3, $4::date, $5, $6 from listings l where l.id = $1 and l.status = 'published'
+       returning id`,
+      [listingId, text(b.name, 120), phone, moveIn, months, text(b.note, 300)]
+    );
+    if (!r.rowCount) return json(res, 404, { error: 'الوحدة غير متاحة' });
+    return json(res, 201, { ok: true });
+  }
+
+  return json(res, 404, { error: 'غير موجود' });
+}
+
+const server = http.createServer((req, res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (_) { return send(res, 400, 'text/plain', 'bad request'); }
+  if (pathname.startsWith('/api/')) {
+    api(req, res, pathname).catch((e) => {
+      if (!e.status) console.error('[api] ' + req.method + ' ' + pathname + ':', e.message);
+      if (!res.headersSent) json(res, e.status || 500, { error: e.status ? 'طلب غير صالح' : 'خطأ في الخادم' });
+    });
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain', 'method not allowed');
+  sendStatic(req, res, pathname);
+});
+server.requestTimeout = 15000;
+server.headersTimeout = 10000;
+
+server.listen(PORT, () => {
+  console.log('[web] listening on ' + PORT);
+  initDb();
+  /* عنوان الخروج العام للخادم، يُسجَّل مرة عند التشغيل لطلبات السماح في جدران الحماية */
+  fetch('https://api.ipify.org', { signal: AbortSignal.timeout(8000) })
+    .then((r) => r.text()).then((ip) => console.log('[net] egress ip: ' + ip.trim()))
+    .catch((e) => console.error('[net] egress ip lookup failed:', e.message));
+});
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(() => (pool ? pool.end() : Promise.resolve()).finally(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });

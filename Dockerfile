@@ -1,4 +1,10 @@
-FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY index.html app.html demo.html privacy.html terms.html /usr/share/nginx/html/
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY server.js ./
+COPY db ./db
+COPY public ./public
 EXPOSE 80
+CMD ["node", "server.js"]

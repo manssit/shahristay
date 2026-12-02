@@ -1,0 +1,10 @@
+{
+  "name": "shahristay",
+  "version": "2.0.0",
+  "private": true,
+  "description": "شهري ستاي: الموقع وواجهة البيانات، تعمل بالكامل من خادم وقاعدة بيانات داخل المملكة",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.13.1" }
+}
