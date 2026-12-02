@@ -119,6 +119,8 @@ alter table leads add column if not exists status text default 'new' check (stat
 alter table listings add column if not exists owner_name text;
 alter table listings add column if not exists owner_phone text;
 alter table listings add column if not exists notes text;
+alter table listings add column if not exists license_verified_at timestamptz;
+alter table listings add column if not exists license_verified_by text;
 create table if not exists media (
   id bigint generated always as identity primary key,
   listing_id bigint references listings(id) on delete cascade,

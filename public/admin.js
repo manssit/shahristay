@@ -246,10 +246,64 @@
 
   /* ───── الوحدات ───── */
   function licenceTag(u) {
-    if (!u.ad_license_number) return u.status === 'published' ? tag('بدون رقم ترخيص إعلان', 'bad') : null;
+    if (!u.ad_license_number) return u.status === 'published' ? tag('بدون رقم ترخيص إعلان', 'bad') : tag('بدون ترخيص إعلان');
     if (u.ad_license_expiry && u.ad_license_expiry < today()) return tag('ترخيص الإعلان منتهٍ', 'bad');
-    return tag('ترخيص ' + u.ad_license_number + (u.ad_license_expiry ? '، حتى ' + day(u.ad_license_expiry) : ''), 'ok');
+    var until = u.ad_license_expiry ? '، حتى ' + day(u.ad_license_expiry) : '';
+    if (!u.license_verified_at) return tag('ترخيص ' + u.ad_license_number + ' بانتظار التحقق', 'warn');
+    return tag('ترخيص ' + u.ad_license_number + ' متحقق منه' + until, 'ok');
   }
+  function licenceBlock(u) {
+    if (!u.ad_license_number) return null;
+    var box = el('div'), row = el('div', 'act');
+    var open = el('a', 'soft', 'فتح صفحة الهيئة'); open.target = '_blank'; open.rel = 'noopener'; open.href = u.ad_license_link || REGA_CHECK;
+    row.appendChild(open);
+    if (u.license_verified_at) {
+      box.appendChild(el('div', 'hint', 'تحقق منه ' + (u.license_verified_by || '') + ' في ' + day(u.license_verified_at)));
+      row.appendChild(btn('إلغاء التحقق', 'soft', function () { verify(u, { verified: false }, 'تم إلغاء التحقق'); }));
+    } else {
+      box.appendChild(el('div', 'hint', 'افتح صفحة الهيئة وابحث برقم الترخيص ' + u.ad_license_number + '، وطابق الوحدة والمعلن وتاريخ الانتهاء، ثم أكّد.'));
+      row.appendChild(btn('تأكيد التحقق', 'prime', function () {
+        var canPublish = u.status === 'draft' || u.status === 'paused';
+        var publish = canPublish && window.confirm('تم التحقق. تعرض الوحدة في الموقع الآن؟');
+        verify(u, { verified: true, publish: publish }, publish ? 'تم التحقق وعُرضت الوحدة' : 'تم تسجيل التحقق');
+      }));
+    }
+    box.firstChild.style.marginTop = '10px'; box.appendChild(row);
+    return box;
+  }
+  function verify(u, body, msg) {
+    api('/api/admin/units/' + u.id + '/verify', body).then(function (r) {
+      if (!r.ok) { toast((r.body && r.body.error) || 'تعذر التنفيذ'); return; }
+      toast(msg); loadAll();
+    });
+  }
+  /* قراءة رابط الترخيص من رمز QR في صورة الترخيص، داخل المتصفح بدون رفع الصورة */
+  function loadQr() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise(function (ok, no) { var s = el('script'); s.src = '/vendor/jsQR.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  }
+  function readQr(file) {
+    return loadQr().then(function () {
+      return new Promise(function (ok, no) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          var sizes = [1400, 900, 2200], found = null;
+          for (var i = 0; i < sizes.length && !found; i++) {
+            var k = Math.min(1, sizes[i] / Math.max(img.width, img.height)), cv = el('canvas');
+            cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+            var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cv.width, cv.height);
+            var d = cx.getImageData(0, 0, cv.width, cv.height), q = window.jsQR(d.data, d.width, d.height);
+            if (q && q.data) found = q.data.trim();
+          }
+          found ? ok(found) : no(new Error('none'));
+        };
+        img.onerror = function () { no(new Error('image')); };
+        img.src = url;
+      });
+    });
+  }
+  function isRega(link) { try { var u = new URL(link); return u.protocol === 'https:' && (u.hostname === 'rega.gov.sa' || /\.rega\.gov\.sa$/.test(u.hostname)); } catch (e) { return false; } }
   function viewUnits(v) {
     v.appendChild(head('الوحدات', S.units.length ? '(' + S.units.length + ')' : '', '+ وحدة', function () { unitForm(null); }));
     var g = el('div', 'grid');
@@ -268,11 +322,7 @@
       if (u.contract) body.appendChild(el('div', 'line', 'المستأجر: ' + u.contract.tenant_name + '، حتى ' + day(u.contract.end_date)));
       if (u.owner_name) body.appendChild(el('div', 'hint', 'المالك: ' + u.owner_name));
       var act = el('div', 'act');
-      if (u.ad_license_number) {
-        var chk = el('a', 'hint', 'تحقق من الترخيص ' + u.ad_license_number + ' في موقع الهيئة'); chk.target = '_blank'; chk.rel = 'noopener';
-        chk.href = u.ad_license_link || REGA_CHECK; chk.style.cssText = 'display:block;color:#0B7A66;font-weight:600;text-decoration:underline;margin-top:8px';
-        body.appendChild(chk);
-      }
+      add(body, licenceBlock(u));
       add(act, btn('تعديل', 'soft', function () { unitForm(u); }), btn(u.cover_url ? 'تغيير الصورة' : 'إضافة صورة', 'soft', function () { pickPhoto(u); }),
         u.status !== 'rented' ? btn('عقد جديد', 'prime', function () { contractForm(null, u); }) : null);
       add(body, act); add(c, pic, body); g.appendChild(c);
@@ -282,7 +332,7 @@
   function unitForm(u) {
     u = u || {};
     sheet(u.id ? 'تعديل الوحدة' : 'وحدة جديدة', function (box) {
-      form(box, [
+      var inputs = form(box, [
         { k: 'title', label: 'اسم الوحدة', value: u.title, required: true, hint: 'مثال: استوديو مفروش، برج السلامة' },
         { k: 'unit_type', label: 'النوع', type: 'select', value: u.unit_type || 'apartment', options: Object.keys(TYPE).map(function (k) { return [k, TYPE[k]]; }), half: true },
         { k: 'district', label: 'الحي', value: u.district, list: S.districts, half: true },
@@ -293,16 +343,32 @@
         { k: 'furnished', label: 'الوحدة مفروشة', type: 'check', value: u.furnished !== false },
         { k: 'price_includes', label: 'السعر يشمل', value: (u.price_includes || []).join('، '), hint: 'افصل بفاصلة: الماء، الإنترنت، الصيانة' },
         { k: 'price_excludes', label: 'السعر لا يشمل', value: (u.price_excludes || []).join('، ') },
-        { k: 'status', label: 'الحالة', type: 'select', value: u.status || 'draft', options: (u.contract ? [['rented', 'مؤجرة']] : [['draft', 'مسودة (لا تظهر في الموقع)'], ['published', 'معروضة في الموقع'], ['paused', 'موقوفة مؤقتاً']]) },
+        { k: 'status', label: 'الحالة', type: 'select', value: u.status || 'draft', options: (u.contract ? [['rented', 'مؤجرة']] : [['draft', 'مسودة (لا تظهر في الموقع)'], ['published', 'معروضة في الموقع'], ['paused', 'موقوفة مؤقتاً']]), hint: u.contract ? '' : 'عرض الوحدة يحتاج رقم ترخيص إعلان تم التحقق منه.' },
         { k: 'ad_license_number', label: 'رقم ترخيص الإعلان العقاري', value: u.ad_license_number, ltr: true, half: true },
         { k: 'ad_license_expiry', label: 'انتهاء الترخيص', type: 'date', value: u.ad_license_expiry, half: true },
-        { k: 'ad_license_link', label: 'رابط الترخيص من الهيئة', value: u.ad_license_link, ltr: true, hint: 'اختياري: الصق رابط صفحة الترخيص (من رمز QR في الترخيص). بدونه يفتح الزائر صفحة الاستعلام العامة في الهيئة.' },
+        { k: 'ad_license_link', label: 'رابط الترخيص من الهيئة', value: u.ad_license_link, ltr: true, hint: 'اختياري. رقم الترخيص يكفي، والرابط يختصر على الزائر خطوة البحث.' },
         { k: 'owner_name', label: 'اسم المالك', value: u.owner_name, half: true },
         { k: 'owner_phone', label: 'جوال المالك', type: 'tel', value: u.owner_phone, half: true },
         { k: 'notes', label: 'ملاحظات داخلية', type: 'area', value: u.notes },
       ], 'حفظ', function (v) {
-        return api('/api/admin/units' + (u.id ? '/' + u.id : ''), v).then(saved('تم حفظ الوحدة', loadAll));
+        return api('/api/admin/units' + (u.id ? '/' + u.id : ''), v).then(function (r) {
+          return saved(r.ok && r.body.unpublished ? 'تغيّر رقم الترخيص: الوحدة صارت مسودة حتى تتحقق منه' : 'تم حفظ الوحدة', loadAll)(r);
+        });
       });
+      var qr = btn('قراءة الرابط من رمز QR في صورة الترخيص', 'soft', function () {
+        var pick = el('input'); pick.type = 'file'; pick.accept = 'image/*';
+        pick.onchange = function () {
+          var file = pick.files && pick.files[0]; if (!file) return;
+          toast('جاري قراءة الرمز');
+          readQr(file).then(function (text) {
+            if (!isRega(text)) { toast('الرمز لا يحتوي رابطاً من موقع الهيئة العامة للعقار'); return; }
+            inputs.ad_license_link.value = text; toast('تمت قراءة رابط الترخيص');
+          }).catch(function () { toast('ما قدرنا نقرأ الرمز، جرّب صورة أوضح أو الصق الرابط'); });
+        };
+        pick.click();
+      });
+      qr.style.cssText = 'width:100%;border-radius:12px;padding:10px;font-weight:700;font-size:13.5px;margin:-4px 0 13px';
+      var linkField = inputs.ad_license_link.parentNode; linkField.parentNode.insertBefore(qr, linkField.nextSibling);
       if (u.id && !u.contract) {
         var del = btn('حذف الوحدة', 'danger', function () {
           if (!window.confirm('حذف الوحدة نهائياً؟')) return;

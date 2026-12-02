@@ -397,7 +397,7 @@ async function adminApi(req, res, pathname) {
     const r = await pool.query('update ' + table + ' set status = $1 where id = $2', [b.status, id]);
     return json(res, r.rowCount ? 200 : 404, { ok: !!r.rowCount });
   }
-  return manage.handle(req, res, pathname);
+  return manage.handle(req, res, pathname, me);
 }
 
 /* ───────── إشعار الطلب الجديد ─────────
@@ -443,9 +443,9 @@ async function api(req, res, pathname) {
     const r = await pool.query(
       `select l.id::int as id, l.title, l.unit_type, l.monthly_price::float8 as monthly_price, l.beds, l.baths, l.area_m2,
               l.furnished, l.cover_url, l.price_includes, l.price_excludes, l.min_months, l.max_months,
-              case when l.ad_license_number <> '' and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
+              case when l.ad_license_number <> '' and l.license_verified_at is not null and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
                    then l.ad_license_number end as ad_license_number,
-              case when l.ad_license_number <> '' and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
+              case when l.ad_license_number <> '' and l.license_verified_at is not null and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
                    then l.ad_license_link end as ad_license_link,
               case when d.id is null then null else json_build_object('name_ar', d.name_ar) end as districts
          from listings l left join districts d on d.id = l.district_id
