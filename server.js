@@ -149,6 +149,7 @@ async function initDb() {
       } finally {
         client.release();
       }
+      await loadTelegramChat();
       dbReady = true;
       console.log('[db] ready');
       return;
@@ -289,6 +290,29 @@ async function adminApi(req, res, pathname) {
     );
     return json(res, 200, { inquiries: inq.rows, leads: leads.rows });
   }
+  if (pathname === '/api/admin/telegram' && req.method === 'GET') {
+    return json(res, 200, { configured: !!process.env.TELEGRAM_BOT_TOKEN, linked: !!tgChat });
+  }
+  if (pathname === '/api/admin/telegram/link' && req.method === 'POST') {
+    if (!process.env.TELEGRAM_BOT_TOKEN) return json(res, 400, { error: 'رمز البوت غير مضاف في إعدادات التطبيق' });
+    let updates;
+    try { updates = await tg('getUpdates', { allowed_updates: ['message'], limit: 50 }); }
+    catch (e) { console.error('[telegram] link:', e.message); return json(res, 502, { error: /401|404/.test(e.message) ? 'رمز البوت غير صحيح' : 'تعذر الاتصال بتيليجرام' }); }
+    const starts = updates.filter((u) => u.message && u.message.chat && u.message.chat.type === 'private');
+    if (!starts.length) return json(res, 404, { error: 'افتح محادثة البوت في تيليجرام واضغط Start ثم حاول مرة ثانية' });
+    const chat = starts[starts.length - 1].message.chat;
+    tgChat = String(chat.id);
+    await pool.query("insert into settings (key, value) values ('telegram_chat_id', $1) on conflict (key) do update set value = excluded.value, updated_at = now()", [tgChat]);
+    try { await tg('sendMessage', { chat_id: tgChat, text: 'تم ربط تنبيهات شهري ستاي بهذه المحادثة. سيصلك هنا تنبيه عند كل طلب جديد.' }); }
+    catch (e) { console.error('[telegram] welcome:', e.message); }
+    return json(res, 200, { ok: true, name: [chat.first_name, chat.last_name].filter(Boolean).join(' ') || chat.username || '' });
+  }
+  if (pathname === '/api/admin/telegram/test' && req.method === 'POST') {
+    if (!process.env.TELEGRAM_BOT_TOKEN || !tgChat) return json(res, 400, { error: 'التنبيهات غير مربوطة بعد' });
+    try { await tg('sendMessage', { chat_id: tgChat, text: 'تنبيه تجريبي من لوحة طلبات شهري ستاي.' }); }
+    catch (e) { console.error('[telegram] test:', e.message); return json(res, 502, { error: 'تعذر إرسال التنبيه' }); }
+    return json(res, 200, { ok: true });
+  }
   if (pathname === '/api/admin/status' && req.method === 'POST') {
     const b = await readJson(req);
     const table = b.type === 'inquiry' ? 'unit_inquiries' : b.type === 'lead' ? 'leads' : null;
@@ -304,16 +328,29 @@ async function adminApi(req, res, pathname) {
  * الإشعار لا يحمل أي بيانات شخصية (لا اسم ولا جوال)، فقط أن طلباً وصل ورابط لوحة الطلبات.
  * التفاصيل تبقى في قاعدة البيانات وتُعرض من لوحة الطلبات فقط.
  */
-function notify(lines) {
-  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chat) return;
-  const site = process.env.SITE_URL || 'https://shahristay.com';
-  fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+let tgChat = process.env.TELEGRAM_CHAT_ID || null;
+async function tg(method, body) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw new Error('no bot token');
+  const r = await fetch((process.env.TELEGRAM_API || 'https://api.telegram.org') + '/bot' + token + '/' + method, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: chat, text: lines.concat(['', 'التفاصيل: ' + site + '/admin']).join('\n'), disable_web_page_preview: true }),
+    body: JSON.stringify(body || {}),
     signal: AbortSignal.timeout(8000),
-  }).then((r) => { if (!r.ok) console.error('[notify] telegram answered ' + r.status); })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error('telegram ' + r.status + (j.description ? ': ' + j.description : ''));
+  return j.result;
+}
+async function loadTelegramChat() {
+  if (tgChat || !pool) return;
+  const r = await pool.query("select value from settings where key = 'telegram_chat_id'");
+  if (r.rowCount) tgChat = r.rows[0].value;
+}
+function notify(lines) {
+  if (!process.env.TELEGRAM_BOT_TOKEN || !tgChat) return;
+  const site = process.env.SITE_URL || 'https://shahristay.com';
+  tg('sendMessage', { chat_id: tgChat, text: lines.concat(['', 'التفاصيل: ' + site + '/admin']).join('\n'), disable_web_page_preview: true })
     .catch((e) => console.error('[notify] failed:', e.message));
 }
 

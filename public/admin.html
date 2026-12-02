@@ -58,6 +58,10 @@ main{max-width:980px;margin:-36px auto 0;padding:0 16px 60px}
 .st{display:flex;gap:6px;margin-top:10px}
 .st button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:7px 4px;font-size:12.5px;font-weight:600;color:var(--sub);cursor:pointer}
 .st button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#06211B}
+.alert{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:18px;padding:12px 14px;margin-top:14px;font-size:13.5px;color:var(--sub)}
+.alert.on{background:#E6F8F3;color:#0B5D4E}
+.alert button{flex:none;border:none;border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;background:var(--navy);color:#fff;cursor:pointer}
+.alert button[disabled]{opacity:.6}
 .empty{background:#fff;border-radius:22px;padding:34px 20px;text-align:center;color:var(--sub)}
 @media (prefers-reduced-motion:no-preference){.card{transition:opacity .2s,border-color .2s}}
 </style>
@@ -87,6 +91,7 @@ main{max-width:980px;margin:-36px auto 0;padding:0 16px 60px}
       <button role="tab" id="tInq" aria-selected="true" type="button">طلبات الاستئجار <b id="nInq" class="zero">0</b></button>
       <button role="tab" id="tLead" aria-selected="false" type="button">تسجيلات الاهتمام <b id="nLead" class="zero">0</b></button>
     </div>
+    <div class="alert hidden" id="tg"><span id="tgMsg"></span><button id="tgBtn" type="button"></button></div>
     <div class="tools"><span id="count"></span><button id="refresh" type="button">تحديث</button></div>
     <div class="grid" id="list"></div>
   </main>
@@ -167,9 +172,29 @@ main{max-width:980px;margin:-36px auto 0;padding:0 16px 60px}
       if(!r.ok){$("stamp").textContent="تعذر تحميل الطلبات، حاول مرة ثانية";show(true);return true}
       data=r.body;show(true);
       $("stamp").textContent="آخر تحديث "+new Date().toLocaleTimeString("ar-SA-u-nu-latn",{hour:"numeric",minute:"2-digit"});
-      render();return true;
+      render();tgLoad();return true;
     });
   }
+
+  var tgState=null;
+  function tgRender(msg){
+    var box=$("tg");if(!tgState){box.classList.add("hidden");return}
+    box.classList.remove("hidden");box.classList.toggle("on",!!tgState.linked);
+    $("tgMsg").textContent=msg||(!tgState.configured?"تنبيهات تيليجرام غير مفعلة: رمز البوت غير مضاف.":tgState.linked?"تنبيهات تيليجرام مفعلة.":"اضغط Start في محادثة البوت ثم اربط التنبيهات.");
+    $("tgBtn").textContent=tgState.linked?"تنبيه تجريبي":"ربط التنبيهات";
+    $("tgBtn").classList.toggle("hidden",!tgState.configured);
+  }
+  function tgLoad(){api("/api/admin/telegram").then(function(r){if(r.ok){tgState=r.body;tgRender()}})}
+  $("tgBtn").onclick=function(){
+    var b=$("tgBtn");b.disabled=true;
+    api(tgState.linked?"/api/admin/telegram/test":"/api/admin/telegram/link",{}).then(function(r){
+      b.disabled=false;
+      if(r.status===401){show(false);return}
+      if(!r.ok){tgRender((r.body&&r.body.error)||"تعذر التنفيذ");return}
+      var was=tgState.linked;tgState.linked=true;
+      tgRender(was?"أُرسل التنبيه التجريبي، شيّك تيليجرام.":"تم الربط"+(r.body.name?" مع "+r.body.name:"")+". شيّك تيليجرام.");
+    }).catch(function(){b.disabled=false;tgRender("تعذر الاتصال")});
+  };
 
   $("login").addEventListener("submit",function(e){
     e.preventDefault();$("err").textContent="";$("enter").disabled=true;

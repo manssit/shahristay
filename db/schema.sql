@@ -110,6 +110,11 @@ create table if not exists audit_log (
   before jsonb default '{}', after jsonb default '{}',
   created_at timestamptz default now()
 );
+create table if not exists settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz default now()
+);
 alter table leads add column if not exists status text default 'new' check (status in ('new','contacted','closed'));
 insert into cities (name_ar, is_active) values ('جدة', true) on conflict (name_ar) do nothing;
 insert into districts (city_id, name_ar)
