@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الطلبات | شهري ستاي</title>
+<link href="/fonts/plex.css" rel="stylesheet">
+<style>
+:root{--navy:#0D1B2A;--deep:#08121D;--teal:#17C9A9;--mint:#2EE6C3;--lamp:#FFB86B;--ink:#13202E;--sub:#5B6B7A;--line:#DCEAE6;--paper:#F6FBF9}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;background:var(--paper);color:var(--ink);line-height:1.7;min-height:100vh}
+button,input{font-family:inherit}
+.hidden{display:none!important}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+
+/* الدخول */
+.gate{min-height:100vh;display:grid;place-items:center;background:var(--navy);padding:24px 16px}
+.gate form{width:100%;max-width:380px;background:#fff;border-radius:28px;padding:30px 24px}
+.gate h1{font-size:26px;line-height:1.3;color:var(--navy)}
+.gate h1 span{display:block;color:var(--teal)}
+.gate p{color:var(--sub);font-size:14.5px;margin:6px 0 20px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;direction:ltr;text-align:left;background:var(--paper)}
+.btn{display:block;width:100%;border:none;cursor:pointer;font-weight:700;border-radius:14px;padding:14px;font-size:15.5px;margin-top:14px;background:linear-gradient(90deg,var(--teal),var(--mint));color:#06211B}
+.btn[disabled]{opacity:.6;cursor:default}
+.err{color:#B3261E;font-size:14px;font-weight:600;margin-top:10px;min-height:22px}
+
+/* اللوحة */
+header{background:var(--navy);color:#fff;padding:18px 16px 54px}
+.bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar h1{font-size:21px}
+.bar h1 small{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.65)}
+.ghost{background:none;border:1.5px solid rgba(255,255,255,.25);color:#fff;border-radius:99px;padding:7px 16px;font-size:13.5px;font-weight:600;cursor:pointer}
+main{max-width:980px;margin:-36px auto 0;padding:0 16px 60px}
+.tabs{display:flex;gap:8px;background:#fff;border-radius:99px;padding:6px;box-shadow:0 6px 24px rgba(13,27,42,.08)}
+.tabs button{flex:1;border:none;background:none;border-radius:99px;padding:11px 8px;font-size:14.5px;font-weight:700;color:var(--sub);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+.tabs b{display:inline-block;min-width:22px;margin-inline-start:4px;padding:0 6px;border-radius:99px;background:var(--lamp);color:var(--navy);font-size:12.5px}
+.tabs b.zero{background:var(--line);color:var(--sub)}
+.tools{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px;color:var(--sub);font-size:13.5px;gap:10px}
+.tools button{background:none;border:none;color:var(--teal);font-weight:700;font-size:13.5px;cursor:pointer;padding:6px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.card{background:#fff;border-radius:22px;padding:16px;border:1.5px solid transparent}
+.card.new{border-color:var(--lamp)}
+.card.closed{opacity:.6}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.name{font-weight:700;font-size:16.5px;overflow-wrap:anywhere}
+.when{color:var(--sub);font-size:12.5px;white-space:nowrap}
+.unit{font-weight:600;font-size:14.5px;margin-top:8px;color:var(--navy)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.meta span{background:var(--paper);border-radius:99px;padding:3px 10px;font-size:12.5px;color:var(--sub)}
+.meta span.ref{direction:ltr;font-weight:700;color:var(--navy);letter-spacing:.3px}
+.act{display:flex;gap:8px;margin-top:12px}
+.act a{flex:1;text-align:center;text-decoration:none;border-radius:12px;padding:10px 6px;font-weight:700;font-size:14px}
+.call{background:var(--navy);color:#fff;direction:ltr}
+.wa{background:#1FB358;color:#fff}
+.st{display:flex;gap:6px;margin-top:10px}
+.st button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:7px 4px;font-size:12.5px;font-weight:600;color:var(--sub);cursor:pointer}
+.st button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#06211B}
+.empty{background:#fff;border-radius:22px;padding:34px 20px;text-align:center;color:var(--sub)}
+@media (prefers-reduced-motion:no-preference){.card{transition:opacity .2s,border-color .2s}}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form id="login" autocomplete="on">
+    <h1>لوحة الطلبات<span>شهري ستاي</span></h1>
+    <p>صفحة خاصة بإدارة المنصة.</p>
+    <label for="pw">كلمة المرور</label>
+    <input type="password" id="pw" name="password" autocomplete="current-password" required>
+    <button class="btn" id="enter" type="submit">دخول</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div>
+
+<div class="hidden" id="board">
+  <header>
+    <div class="bar">
+      <h1>لوحة الطلبات<small id="stamp"></small></h1>
+      <button class="ghost" id="out" type="button">خروج</button>
+    </div>
+  </header>
+  <main>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tInq" aria-selected="true" type="button">طلبات الاستئجار <b id="nInq" class="zero">0</b></button>
+      <button role="tab" id="tLead" aria-selected="false" type="button">تسجيلات الاهتمام <b id="nLead" class="zero">0</b></button>
+    </div>
+    <div class="tools"><span id="count"></span><button id="refresh" type="button">تحديث</button></div>
+    <div class="grid" id="list"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var data={inquiries:[],leads:[]}, tab="inquiry";
+  var KIND={owner:"مالك وحدة",b2b:"جهة أو شركة",notify:"باحث عن سكن"};
+  var STATUS=[["new","جديد"],["contacted","تم التواصل"],["closed","مغلق"]];
+
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function when(iso){var d=new Date(iso);return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{day:"numeric",month:"short"})+"، "+d.toLocaleTimeString("ar-SA-u-nu-latn",{hour:"numeric",minute:"2-digit"})}
+  function intl(p){p=String(p||"").replace(/[^\d]/g,"");if(p.indexOf("05")===0)return "966"+p.slice(1);return p}
+  function api(path,body){
+    return fetch(path,{method:body?"POST":"GET",credentials:"same-origin",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {status:r.status,ok:r.ok,body:j}})});
+  }
+  function show(inside){$("gate").classList.toggle("hidden",inside);$("board").classList.toggle("hidden",!inside)}
+
+  function card(x,type){
+    var c=el("div","card "+(x.status||"new"));
+    var top=el("div","top");
+    top.appendChild(el("div","name",x.name||"بدون اسم"));
+    top.appendChild(el("div","when",when(x.created_at)));
+    c.appendChild(top);
+    var meta=el("div","meta");
+    if(type==="inquiry"){
+      c.appendChild(el("div","unit",x.unit||"وحدة محذوفة"));
+      if(x.ref)meta.appendChild(el("span","ref",x.ref));
+      if(x.months)meta.appendChild(el("span",null,x.months+(x.months===1?" شهر":" أشهر")));
+      if(x.move_in)meta.appendChild(el("span",null,"السكن: "+x.move_in));
+      if(x.price)meta.appendChild(el("span",null,Number(x.price).toLocaleString("en-US")+" ريال شهرياً"));
+    }else{
+      meta.appendChild(el("span",null,KIND[x.kind]||x.kind));
+      if(x.city)meta.appendChild(el("span",null,x.city));
+    }
+    c.appendChild(meta);
+    var act=el("div","act");
+    var call=el("a","call",x.phone);call.href="tel:"+x.phone;
+    var wa=el("a","wa","واتساب");wa.href="https://wa.me/"+intl(x.phone);wa.target="_blank";wa.rel="noopener";
+    act.appendChild(call);act.appendChild(wa);c.appendChild(act);
+    var st=el("div","st");
+    STATUS.forEach(function(s){
+      var b=el("button",null,s[1]);b.type="button";b.setAttribute("aria-pressed",String((x.status||"new")===s[0]));
+      b.onclick=function(){
+        if((x.status||"new")===s[0])return;
+        var prev=x.status;x.status=s[0];render();
+        api("/api/admin/status",{type:type,id:x.id,status:s[0]}).then(function(r){
+          if(r.status===401){show(false);return}
+          if(!r.ok){x.status=prev;render()}
+        }).catch(function(){x.status=prev;render()});
+      };
+      st.appendChild(b);
+    });
+    c.appendChild(st);
+    return c;
+  }
+
+  function render(){
+    var rows=tab==="inquiry"?data.inquiries:data.leads, list=$("list");
+    list.textContent="";
+    [["nInq",data.inquiries],["nLead",data.leads]].forEach(function(p){
+      var n=p[1].filter(function(x){return (x.status||"new")==="new"}).length, b=$(p[0]);
+      b.textContent=n;b.classList.toggle("zero",n===0);
+    });
+    $("tInq").setAttribute("aria-selected",String(tab==="inquiry"));
+    $("tLead").setAttribute("aria-selected",String(tab==="lead"));
+    $("count").textContent=rows.length?("الإجمالي: "+rows.length):"";
+    if(!rows.length){list.appendChild(el("div","empty",tab==="inquiry"?"لا توجد طلبات استئجار بعد.":"لا توجد تسجيلات اهتمام بعد."));return}
+    rows.forEach(function(x){list.appendChild(card(x,tab))});
+  }
+
+  function load(){
+    return api("/api/admin/requests").then(function(r){
+      if(r.status===401){show(false);return false}
+      if(!r.ok){$("stamp").textContent="تعذر تحميل الطلبات، حاول مرة ثانية";show(true);return true}
+      data=r.body;show(true);
+      $("stamp").textContent="آخر تحديث "+new Date().toLocaleTimeString("ar-SA-u-nu-latn",{hour:"numeric",minute:"2-digit"});
+      render();return true;
+    });
+  }
+
+  $("login").addEventListener("submit",function(e){
+    e.preventDefault();$("err").textContent="";$("enter").disabled=true;
+    api("/api/admin/login",{password:$("pw").value}).then(function(r){
+      $("enter").disabled=false;
+      if(!r.ok){$("err").textContent=(r.body&&r.body.error)||"تعذر الدخول";return}
+      $("pw").value="";load();
+    }).catch(function(){$("enter").disabled=false;$("err").textContent="تعذر الاتصال، حاول مرة ثانية"});
+  });
+  $("out").onclick=function(){api("/api/admin/logout",{}).then(function(){data={inquiries:[],leads:[]};show(false)})};
+  $("tInq").onclick=function(){tab="inquiry";render()};
+  $("tLead").onclick=function(){tab="lead";render()};
+  $("refresh").onclick=load;
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&!$("board").classList.contains("hidden"))load()});
+  load();
+})();
+</script>
+</body>
+</html>

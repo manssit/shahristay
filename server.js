@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const crypto = require('crypto');
 const { Pool } = require('pg');
 
 const PORT = Number(process.env.PORT) || 80;
@@ -230,10 +231,98 @@ function readJson(req) {
 const PHONE = /^(05\d{8}|\+?9665\d{8})$/;
 const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
+/* ───────── لوحة الطلبات (دخول بكلمة مرور) ───────── */
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const SESSION_KEY = crypto.createHash('sha256').update('shahri-session|' + ADMIN_PASSWORD + '|' + (process.env.DATABASE_URL || '')).digest();
+const SESSION_HOURS = 12;
+const sign = (v) => crypto.createHmac('sha256', SESSION_KEY).update(v).digest('base64url');
+function newSession() { const exp = String(Date.now() + SESSION_HOURS * 3600 * 1000); return exp + '.' + sign(exp); }
+function isAdmin(req) {
+  if (!ADMIN_PASSWORD) return false;
+  const m = /(?:^|;\s*)ss_admin=([^;]+)/.exec(req.headers.cookie || '');
+  if (!m) return false;
+  const [exp, mac] = m[1].split('.');
+  if (!exp || !mac || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
+  const a = Buffer.from(mac), b = Buffer.from(sign(exp));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function passwordOk(given) {
+  if (!ADMIN_PASSWORD || typeof given !== 'string') return false;
+  const a = crypto.createHash('sha256').update(given).digest(), b = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+const logins = new Map();
+function loginBlocked(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now();
+  const list = (logins.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000);
+  logins.set(ip, list);
+  return { blocked: list.length >= 6, fail: () => { list.push(now); logins.set(ip, list); } };
+}
+const cookie = (value, maxAge) => 'ss_admin=' + value + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + maxAge;
+
+async function adminApi(req, res, pathname) {
+  if (pathname === '/api/admin/login' && req.method === 'POST') {
+    const gate = loginBlocked(req);
+    if (gate.blocked) return json(res, 429, { error: 'محاولات كثيرة، حاول بعد ربع ساعة' });
+    const b = await readJson(req);
+    if (!passwordOk(b.password)) { gate.fail(); return json(res, 401, { error: 'كلمة المرور غير صحيحة' }); }
+    res.setHeader('Set-Cookie', cookie(newSession(), SESSION_HOURS * 3600));
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/admin/logout' && req.method === 'POST') {
+    res.setHeader('Set-Cookie', cookie('x', 0));
+    return json(res, 200, { ok: true });
+  }
+  if (!isAdmin(req)) return json(res, 401, { error: 'سجّل الدخول أولاً' });
+
+  if (pathname === '/api/admin/requests' && req.method === 'GET') {
+    const inq = await pool.query(
+      `select u.id::int as id, u.name, u.phone, u.move_in::text as move_in, u.months, u.status, u.created_at,
+              nullif(substring(u.note from 'ref:(RQ-[0-9]+)'), '') as ref,
+              l.title as unit, l.monthly_price::float8 as price
+         from unit_inquiries u left join listings l on l.id = u.listing_id
+        order by u.created_at desc limit 300`
+    );
+    const leads = await pool.query(
+      `select id::int as id, kind, name, phone, city, status, created_at from leads order by created_at desc limit 300`
+    );
+    return json(res, 200, { inquiries: inq.rows, leads: leads.rows });
+  }
+  if (pathname === '/api/admin/status' && req.method === 'POST') {
+    const b = await readJson(req);
+    const table = b.type === 'inquiry' ? 'unit_inquiries' : b.type === 'lead' ? 'leads' : null;
+    const id = Number(b.id);
+    if (!table || !Number.isInteger(id) || !['new', 'contacted', 'closed'].includes(b.status)) return json(res, 400, { error: 'طلب غير صالح' });
+    const r = await pool.query('update ' + table + ' set status = $1 where id = $2', [b.status, id]);
+    return json(res, r.rowCount ? 200 : 404, { ok: !!r.rowCount });
+  }
+  return json(res, 404, { error: 'غير موجود' });
+}
+
+/* ───────── إشعار الطلب الجديد ─────────
+ * الإشعار لا يحمل أي بيانات شخصية (لا اسم ولا جوال)، فقط أن طلباً وصل ورابط لوحة الطلبات.
+ * التفاصيل تبقى في قاعدة البيانات وتُعرض من لوحة الطلبات فقط.
+ */
+function notify(lines) {
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chat) return;
+  const site = process.env.SITE_URL || 'https://shahristay.com';
+  fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chat, text: lines.concat(['', 'التفاصيل: ' + site + '/admin']).join('\n'), disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(8000),
+  }).then((r) => { if (!r.ok) console.error('[notify] telegram answered ' + r.status); })
+    .catch((e) => console.error('[notify] failed:', e.message));
+}
+
 /* ───────── المسارات ───────── */
 async function api(req, res, pathname) {
   if (pathname === '/api/health') return json(res, dbReady ? 200 : 503, { ok: dbReady });
   if (!dbReady) return json(res, 503, { error: 'الخدمة غير متاحة مؤقتاً' });
+
+  if (pathname.startsWith('/api/admin/')) return adminApi(req, res, pathname);
 
   if (pathname === '/api/listings' && req.method === 'GET') {
     const r = await pool.query(
@@ -257,6 +346,7 @@ async function api(req, res, pathname) {
     const kind = ['notify', 'owner', 'b2b'].includes(b.kind) ? b.kind : 'notify';
     await pool.query('insert into leads (kind, name, phone, city, source) values ($1,$2,$3,$4,$5)',
       [kind, text(b.name, 120), phone, text(b.city, 60) || 'جدة', text(b.source, 60) || 'landing']);
+    notify(['تسجيل اهتمام جديد في شهري ستاي', 'النوع: ' + (kind === 'owner' ? 'مالك وحدة' : kind === 'b2b' ? 'جهة أو شركة' : 'باحث عن سكن')]);
     return json(res, 201, { ok: true });
   }
 
@@ -271,10 +361,13 @@ async function api(req, res, pathname) {
     const r = await pool.query(
       `insert into unit_inquiries (listing_id, name, phone, move_in, months, note)
        select l.id, $2, $3, $4::date, $5, $6 from listings l where l.id = $1 and l.status = 'published'
-       returning id`,
+       returning id, (select title from listings where id = $1) as unit`,
       [listingId, text(b.name, 120), phone, moveIn, months, text(b.note, 300)]
     );
     if (!r.rowCount) return json(res, 404, { error: 'الوحدة غير متاحة' });
+    const ref = /ref:(RQ-\d+)/.exec(typeof b.note === 'string' ? b.note : '');
+    notify(['طلب استئجار جديد في شهري ستاي', ref ? 'المرجع: ' + ref[1] : null, 'الوحدة: ' + r.rows[0].unit,
+      'المدة: ' + months + (months === 1 ? ' شهر' : ' أشهر'), moveIn ? 'تاريخ السكن: ' + moveIn : null].filter(Boolean));
     return json(res, 201, { ok: true });
   }
 

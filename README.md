@@ -12,6 +12,9 @@
 - `POST /api/leads`: تسجيل اهتمام من الصفحة الرئيسية.
 - `POST /api/unit-inquiries`: طلب استئجار لوحدة.
 - `GET /api/health`: حالة الاتصال بقاعدة البيانات.
+- `/admin`: لوحة الطلبات، بكلمة مرور من `ADMIN_PASSWORD`. واجهتها تحت `/api/admin`.
+
+إشعار الطلب الجديد اختياري عبر `TELEGRAM_BOT_TOKEN` و `TELEGRAM_CHAT_ID`، ولا يحمل أي بيانات شخصية.
 
 ## التشغيل
 متغير البيئة المطلوب: `DATABASE_URL`. المنفذ من `PORT` (الافتراضي 80).
