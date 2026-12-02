@@ -15,14 +15,29 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 8 * 1024;
 
 /* ───────── قاعدة البيانات ───────── */
-const pool = process.env.DATABASE_URL
-  ? new Pool({
-      connectionString: process.env.DATABASE_URL,
-      max: 5,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 5000,
-    })
-  : null;
+/*
+ * DATABASE_URL يأتي من المنصة. DB_HOST و DB_PORT يسمحان بتوجيه الاتصال إلى عنوان آخر
+ * لنفس القاعدة عندما لا يكون اسمها الداخلي متاحاً من خادم التطبيق. الاتصال مشفر عند
+ * تفعيل DB_SSL أو وجود sslmode في الرابط.
+ */
+function dbConfig() {
+  if (!process.env.DATABASE_URL) return null;
+  const u = new URL(process.env.DATABASE_URL);
+  const wantSsl = process.env.DB_SSL === '1' || /^(require|prefer|verify-ca|verify-full)$/.test(u.searchParams.get('sslmode') || '');
+  return {
+    host: process.env.DB_HOST || u.hostname,
+    port: Number(process.env.DB_PORT || u.port || 5432),
+    user: decodeURIComponent(u.username),
+    password: decodeURIComponent(u.password),
+    database: decodeURIComponent(u.pathname.slice(1)),
+    ssl: wantSsl ? { rejectUnauthorized: false } : false,
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+  };
+}
+const cfg = dbConfig();
+const pool = cfg ? new Pool(cfg) : null;
 if (pool) pool.on('error', (e) => console.error('[db] pool error:', e.message));
 let dbReady = false;
 
