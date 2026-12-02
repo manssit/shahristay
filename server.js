@@ -469,6 +469,21 @@ async function api(req, res, pathname) {
     return json(res, 201, { ok: true });
   }
 
+  if (pathname === '/api/complaints') {
+    const phone = text(b.phone, 16);
+    if (!phone || !PHONE.test(phone)) return json(res, 400, { error: 'رقم الجوال غير صحيح' });
+    const CATS = { unit: 'وحدة أو إعلان', service: 'الخدمة أو التعامل', contract: 'عقد أو دفعات', privacy: 'الخصوصية والبيانات', ip: 'حقوق ملكية فكرية', other: 'أخرى' };
+    if (!Object.prototype.hasOwnProperty.call(CATS, b.category)) return json(res, 400, { error: 'اختر نوع الشكوى' });
+    const body = text(b.body, 2000);
+    if (!body || body.length < 10) return json(res, 400, { error: 'اكتب تفاصيل الشكوى' });
+    const ref = /^RQ-\d{1,10}$/.test(String(b.request_ref || '').trim()) ? String(b.request_ref).trim() : null;
+    const r = await pool.query(
+      'insert into complaints (name, phone, category, request_ref, body) values ($1,$2,$3,$4,$5) returning ref',
+      [text(b.name, 120), phone, b.category, ref, body]);
+    notify(['شكوى جديدة في شهري ستاي', 'المرجع: ' + r.rows[0].ref, 'النوع: ' + CATS[b.category], 'مهلة الرد: 3 أيام عمل']);
+    return json(res, 201, { ok: true, ref: r.rows[0].ref });
+  }
+
   if (pathname === '/api/unit-inquiries') {
     const phone = text(b.phone, 16);
     if (!phone || !PHONE.test(phone)) return json(res, 400, { error: 'رقم الجوال غير صحيح' });

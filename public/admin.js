@@ -1,13 +1,16 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var S = { tab: 'home', overview: null, inquiries: [], leads: [], units: [], districts: [], contracts: [], payments: [], maintenance: [], tg: null, me: null,
+  var S = { tab: 'home', overview: null, inquiries: [], leads: [], units: [], districts: [], contracts: [], payments: [], maintenance: [], complaints: [], tg: null, me: null, cmpFilter: 'open',
     reqTab: 'inquiry', payFilter: 'open', conFilter: 'active', mntFilter: 'open' };
 
   var TYPE = { studio: 'استوديو', apartment: 'شقة', villa: 'فيلا', floor: 'دور', annex: 'ملحق' };
   var USTATUS = { published: ['معروضة', 'ok'], rented: ['مؤجرة', 'warn'], paused: ['موقوفة', ''], draft: ['مسودة', ''] };
   var KIND = { owner: 'مالك وحدة', b2b: 'جهة أو شركة', notify: 'باحث عن سكن' };
   var METHOD = { transfer: 'تحويل بنكي', cash: 'نقد', card: 'بطاقة', other: 'أخرى' };
+  var CMP_OPEN = ['received', 'in_review', 'awaiting'];
+  var CMP_CAT = { unit: 'وحدة أو إعلان', service: 'الخدمة أو التعامل', contract: 'عقد أو دفعات', privacy: 'الخصوصية والبيانات', ip: 'حقوق ملكية فكرية', other: 'أخرى' };
+  var CMP_STATUS = { received: ['مستلمة', 'warn'], in_review: ['قيد المراجعة', 'warn'], awaiting: ['بانتظار العميل', ''], resolved: ['تم الحل', 'ok'], escalated: ['مصعّدة', 'bad'] };
   var REGA_CHECK = encodeURI('https://rega.gov.sa/rega-services/real-estate-inquiries/الاستعلام-عن-ترخيص-الاعلان-العقاري/');
   var PRIO = { high: ['عاجل', 'bad'], normal: ['عادي', ''], low: ['منخفض', ''] };
 
@@ -109,12 +112,12 @@
   }
   function loadRest(first) {
     return Promise.all([Promise.resolve(first), api('/api/admin/requests'), api('/api/admin/units'), api('/api/admin/contracts'),
-      api('/api/admin/payments'), api('/api/admin/maintenance'), api('/api/admin/telegram'), api('/api/admin/me')]).then(function (r) {
+      api('/api/admin/payments'), api('/api/admin/maintenance'), api('/api/admin/telegram'), api('/api/admin/me'), api('/api/admin/complaints')]).then(function (r) {
       if (r.some(function (x) { return x.status === 401; })) { show(false); return false; }
       if (r.some(function (x) { return !x.ok; })) { show(true); $('stamp').textContent = 'تعذر تحميل البيانات، حاول مرة ثانية'; render(); return true; }
       S.overview = r[0].body; S.inquiries = r[1].body.inquiries; S.leads = r[1].body.leads;
       S.units = r[2].body.units; S.districts = r[2].body.districts; S.contracts = r[3].body.contracts;
-      S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body; S.me = r[7].body;
+      S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body; S.me = r[7].body; S.complaints = r[8].body.complaints;
       $('acct').textContent = S.me.name || 'حسابي';
       show(true);
       $('stamp').textContent = (S.me.role === 'owner' ? 'مالك المنصة' : 'موظف') + '، آخر تحديث ' + new Date().toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
@@ -123,7 +126,7 @@
   }
 
   /* ───── التنقل ───── */
-  var TABS = [['home', 'الرئيسية'], ['requests', 'الطلبات'], ['units', 'الوحدات'], ['contracts', 'العقود'], ['payments', 'الدفعات'], ['maintenance', 'الصيانة']];
+  var TABS = [['home', 'الرئيسية'], ['requests', 'الطلبات'], ['units', 'الوحدات'], ['contracts', 'العقود'], ['payments', 'الدفعات'], ['maintenance', 'الصيانة'], ['complaints', 'الشكاوى']];
   function go(tab) { S.tab = tab; render(); window.scrollTo(0, 0); }
   function counts() {
     var isNew = function (x) { return (x.status || 'new') === 'new'; };
@@ -131,6 +134,7 @@
       requests: S.inquiries.filter(isNew).length + S.leads.filter(isNew).length,
       payments: S.payments.filter(function (p) { return p.overdue; }).length,
       maintenance: S.maintenance.filter(function (m) { return m.status !== 'done'; }).length,
+      complaints: S.complaints.filter(function (c) { return CMP_OPEN.indexOf(c.status) >= 0; }).length,
     };
   }
   function renderNav() {
@@ -138,7 +142,7 @@
     TABS.forEach(function (t) {
       var b = btn(t[1], null, function () { go(t[0]); });
       b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(S.tab === t[0]));
-      if (c[t[0]]) b.appendChild(el('span', 'dot' + (t[0] === 'payments' ? ' red' : ''), c[t[0]]));
+      if (c[t[0]]) b.appendChild(el('span', 'dot' + (t[0] === 'payments' || t[0] === 'complaints' ? ' red' : ''), c[t[0]]));
       nav.appendChild(b);
     });
     var cur = nav.querySelector('[aria-selected=true]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -157,7 +161,7 @@
   function render() {
     renderNav();
     var v = $('view'); v.textContent = '';
-    ({ home: viewHome, requests: viewRequests, units: viewUnits, contracts: viewContracts, payments: viewPayments, maintenance: viewMaintenance })[S.tab](v);
+    ({ home: viewHome, requests: viewRequests, units: viewUnits, contracts: viewContracts, payments: viewPayments, maintenance: viewMaintenance, complaints: viewComplaints })[S.tab](v);
   }
 
   /* ───── الرئيسية ───── */
@@ -176,6 +180,7 @@
       tile('مستحقة خلال 7 أيام', o.due_week_count, null, o.due_week_count ? sar(o.due_week_amount) + ' ريال' : '', '', 'payments'),
       tile('الوحدات', o.units_total, null, o.units_rented + ' مؤجرة، ' + o.units_published + ' معروضة', '', 'units'),
       tile('عقود سارية', o.contracts_active, null, o.ending_soon ? o.ending_soon + ' تنتهي خلال 30 يوم' : '', o.ending_soon ? 'hot' : '', 'contracts'),
+      tile('شكاوى مفتوحة', o.complaints_open, null, o.complaints_open ? 'الرد خلال 3 أيام عمل' : 'لا توجد شكاوى', o.complaints_open ? 'red' : '', 'complaints'),
       tile('صيانة مفتوحة', o.maintenance_open, null, o.maintenance_cost_month ? 'تكلفة الشهر: ' + sar(o.maintenance_cost_month) + ' ريال' : '', '', 'maintenance'));
     v.appendChild(g);
     if (o.units_total) {
@@ -569,6 +574,34 @@
       add(act, btn('تحديث', 'soft', function () { mntForm(m); }),
         m.status !== 'done' ? btn('تم الإنجاز', 'prime', function () { mntForm({ id: m.id, status: 'done', cost: m.cost, details: m.details }); }) : null);
       c.appendChild(act); g.appendChild(c);
+    });
+    v.appendChild(g);
+  }
+
+  /* ───── الشكاوى ───── */
+  function cmpForm(c) {
+    sheet('معالجة الشكوى ' + c.ref, function (box) {
+      box.appendChild(el('div', 'hint', c.body)); box.lastChild.style.cssText = 'margin-bottom:14px;color:#13202E;font-size:14.5px;white-space:pre-wrap';
+      form(box, [
+        { k: 'status', label: 'الحالة', type: 'select', value: c.status, options: Object.keys(CMP_STATUS).map(function (k) { return [k, CMP_STATUS[k][0]]; }) },
+        { k: 'resolution', label: 'ما تم في المعالجة', type: 'area', value: c.resolution, hint: 'مطلوب عند إغلاق الشكوى، ويبقى في سجلها.' },
+      ], 'حفظ', function (v) { return api('/api/admin/complaints/' + c.id, v).then(saved('تم تحديث الشكوى', loadAll)); });
+    });
+  }
+  function viewComplaints(v) {
+    v.appendChild(head('الشكاوى'));
+    v.appendChild(chips([['open', 'المفتوحة'], ['closed', 'المغلقة']], S.cmpFilter, function (k) { S.cmpFilter = k; render(); }));
+    var rows = S.complaints.filter(function (c) { return (CMP_OPEN.indexOf(c.status) >= 0) === (S.cmpFilter === 'open'); }), g = el('div', 'grid');
+    if (!rows.length) g.appendChild(empty(S.cmpFilter === 'open' ? 'لا توجد شكاوى مفتوحة' : 'لا توجد شكاوى مغلقة', S.cmpFilter === 'open' ? 'الشكاوى تصل من صفحة الشكاوى في الموقع.' : ''));
+    rows.forEach(function (c) {
+      var st = CMP_STATUS[c.status] || [c.status, ''], card = el('div', 'card' + (c.late ? ' alert' : c.status === 'received' ? ' new' : '') + (CMP_OPEN.indexOf(c.status) < 0 ? ' dim' : ''));
+      var top = el('div', 'top'); add(top, el('div', 'name', c.name || 'بدون اسم'), el('div', 'when', stamp(c.created_at)));
+      var meta = el('div', 'meta');
+      add(meta, tag(c.ref, 'ref'), tag(CMP_CAT[c.category] || c.category), tag(st[0], st[1]), c.request_ref ? tag('الطلب ' + c.request_ref, 'ref') : null, c.late ? tag('تجاوزت 7 أيام', 'bad') : null);
+      var text = el('div', 'hint', c.body.length > 220 ? c.body.slice(0, 220) + '…' : c.body); text.style.cssText = 'margin-top:10px;color:#13202E;font-size:14px;white-space:pre-wrap';
+      add(card, top, meta, text, c.resolution ? el('div', 'hint', 'المعالجة: ' + c.resolution) : null, contact(c.phone));
+      var act = el('div', 'act'); act.appendChild(btn('معالجة الشكوى', CMP_OPEN.indexOf(c.status) >= 0 ? 'prime' : 'soft', function () { cmpForm(c); })); card.appendChild(act);
+      g.appendChild(card);
     });
     v.appendChild(g);
   }

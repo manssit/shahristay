@@ -110,6 +110,9 @@ create table if not exists audit_log (
   before jsonb default '{}', after jsonb default '{}',
   created_at timestamptz default now()
 );
+alter table complaints add column if not exists name text;
+alter table complaints add column if not exists request_ref text;
+alter table complaints add column if not exists resolved_at timestamptz;
 create table if not exists settings (
   key text primary key,
   value text not null,
