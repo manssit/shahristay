@@ -160,6 +160,7 @@ footer a{color:#5EC8B4}
     <div class="meta" id="sMeta"></div>
     <div class="price" id="sPrice"></div>
     <div class="inc" id="sInc"></div>
+    <a id="sLic" target="_blank" rel="noopener" style="display:none;margin:10px 0 2px;font-size:13.5px;font-weight:600;color:#0B7A66;text-decoration:underline"></a>
     <h3>طلب استئجار</h3>
     <label for="qName">الاسم (اختياري)</label><input id="qName" placeholder="اسمك الكريم" autocomplete="name">
     <label for="qPhone">رقم الجوال</label><input id="qPhone" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05XXXXXXXX" autocomplete="tel">
@@ -234,6 +235,7 @@ footer a{color:#5EC8B4}
     $("sPrice").innerHTML=fmt(u.monthly_price)+" ريال <small>في الشهر</small>";
     var h="";(u.price_includes||[]).forEach(function(x){h+="<span>يشمل: "+esc(x)+"</span>";});(u.price_excludes||[]).forEach(function(x){h+='<span class="no">لا يشمل: '+esc(x)+"</span>";});
     $("sInc").innerHTML=h;
+    var lic=$("sLic");if(u.ad_license_number){lic.textContent="ترخيص الإعلان العقاري "+u.ad_license_number+"، تحقق منه في الهيئة العامة للعقار";lic.href=u.ad_license_link||encodeURI("https://rega.gov.sa/rega-services/real-estate-inquiries/الاستعلام-عن-ترخيص-الاعلان-العقاري/");lic.style.display="block";}else{lic.style.display="none";}
     $("sForm").style.display="block";$("sDone").style.display="none";qGo.textContent="أرسل طلب الاستئجار";qGo.disabled=!vph(qP.value);
     shade.style.display="block";requestAnimationFrame(function(){sheet.classList.add("open");});}
   function closeSheet(){sheet.classList.remove("open");setTimeout(function(){shade.style.display="none";},330);}

@@ -8,6 +8,7 @@
   var USTATUS = { published: ['معروضة', 'ok'], rented: ['مؤجرة', 'warn'], paused: ['موقوفة', ''], draft: ['مسودة', ''] };
   var KIND = { owner: 'مالك وحدة', b2b: 'جهة أو شركة', notify: 'باحث عن سكن' };
   var METHOD = { transfer: 'تحويل بنكي', cash: 'نقد', card: 'بطاقة', other: 'أخرى' };
+  var REGA_CHECK = encodeURI('https://rega.gov.sa/rega-services/real-estate-inquiries/الاستعلام-عن-ترخيص-الاعلان-العقاري/');
   var PRIO = { high: ['عاجل', 'bad'], normal: ['عادي', ''], low: ['منخفض', ''] };
 
   /* ───── أدوات ───── */
@@ -267,6 +268,11 @@
       if (u.contract) body.appendChild(el('div', 'line', 'المستأجر: ' + u.contract.tenant_name + '، حتى ' + day(u.contract.end_date)));
       if (u.owner_name) body.appendChild(el('div', 'hint', 'المالك: ' + u.owner_name));
       var act = el('div', 'act');
+      if (u.ad_license_number) {
+        var chk = el('a', 'hint', 'تحقق من الترخيص ' + u.ad_license_number + ' في موقع الهيئة'); chk.target = '_blank'; chk.rel = 'noopener';
+        chk.href = u.ad_license_link || REGA_CHECK; chk.style.cssText = 'display:block;color:#0B7A66;font-weight:600;text-decoration:underline;margin-top:8px';
+        body.appendChild(chk);
+      }
       add(act, btn('تعديل', 'soft', function () { unitForm(u); }), btn(u.cover_url ? 'تغيير الصورة' : 'إضافة صورة', 'soft', function () { pickPhoto(u); }),
         u.status !== 'rented' ? btn('عقد جديد', 'prime', function () { contractForm(null, u); }) : null);
       add(body, act); add(c, pic, body); g.appendChild(c);
@@ -290,6 +296,7 @@
         { k: 'status', label: 'الحالة', type: 'select', value: u.status || 'draft', options: (u.contract ? [['rented', 'مؤجرة']] : [['draft', 'مسودة (لا تظهر في الموقع)'], ['published', 'معروضة في الموقع'], ['paused', 'موقوفة مؤقتاً']]) },
         { k: 'ad_license_number', label: 'رقم ترخيص الإعلان العقاري', value: u.ad_license_number, ltr: true, half: true },
         { k: 'ad_license_expiry', label: 'انتهاء الترخيص', type: 'date', value: u.ad_license_expiry, half: true },
+        { k: 'ad_license_link', label: 'رابط الترخيص من الهيئة', value: u.ad_license_link, ltr: true, hint: 'اختياري: الصق رابط صفحة الترخيص (من رمز QR في الترخيص). بدونه يفتح الزائر صفحة الاستعلام العامة في الهيئة.' },
         { k: 'owner_name', label: 'اسم المالك', value: u.owner_name, half: true },
         { k: 'owner_phone', label: 'جوال المالك', type: 'tel', value: u.owner_phone, half: true },
         { k: 'notes', label: 'ملاحظات داخلية', type: 'area', value: u.notes },

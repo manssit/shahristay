@@ -445,6 +445,8 @@ async function api(req, res, pathname) {
               l.furnished, l.cover_url, l.price_includes, l.price_excludes, l.min_months, l.max_months,
               case when l.ad_license_number <> '' and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
                    then l.ad_license_number end as ad_license_number,
+              case when l.ad_license_number <> '' and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
+                   then l.ad_license_link end as ad_license_link,
               case when d.id is null then null else json_build_object('name_ar', d.name_ar) end as districts
          from listings l left join districts d on d.id = l.district_id
         where l.status = 'published'
