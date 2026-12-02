@@ -149,6 +149,7 @@ async function initDb() {
       } finally {
         client.release();
       }
+      await ensureOwner();
       await loadTelegramChat();
       manage.startDigest();
       dbReady = true;
@@ -233,26 +234,48 @@ function readJson(req, max) {
 const PHONE = /^(05\d{8}|\+?9665\d{8})$/;
 const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
-/* ───────── لوحة الطلبات (دخول بكلمة مرور) ───────── */
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const SESSION_KEY = crypto.createHash('sha256').update('shahri-session|' + ADMIN_PASSWORD + '|' + (process.env.DATABASE_URL || '')).digest();
+/* ───────── حسابات الإدارة والجلسات ─────────
+ * لكل مستخدم حسابه (بريد وكلمة مرور). كلمات المرور تُحفظ مجزأة بـ scrypt.
+ * الجلسة كوكي موقّع يرتبط ببصمة كلمة المرور، فتغييرها يُنهي الجلسات القديمة.
+ */
+const SESSION_KEY = crypto.createHash('sha256').update('shahri-session|' + (process.env.SESSION_SECRET || '') + '|' + (process.env.DATABASE_URL || '')).digest();
 const SESSION_HOURS = 12;
 const sign = (v) => crypto.createHmac('sha256', SESSION_KEY).update(v).digest('base64url');
-function newSession() { const exp = String(Date.now() + SESSION_HOURS * 3600 * 1000); return exp + '.' + sign(exp); }
-function isAdmin(req) {
-  if (!ADMIN_PASSWORD) return false;
+const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 32, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? no(e) : ok(k))));
+async function hashPassword(pw) { const salt = crypto.randomBytes(16); return 'scrypt$' + salt.toString('base64') + '$' + (await scrypt(pw, salt)).toString('base64'); }
+async function checkPassword(pw, stored) {
+  const m = /^scrypt\$([^$]+)\$([^$]+)$/.exec(stored || '');
+  if (!m || typeof pw !== 'string') return false;
+  const want = Buffer.from(m[2], 'base64'), got = await scrypt(pw, Buffer.from(m[1], 'base64'));
+  return want.length === got.length && crypto.timingSafeEqual(want, got);
+}
+const DUMMY_HASH = 'scrypt$' + Buffer.alloc(16).toString('base64') + '$' + Buffer.alloc(32).toString('base64');
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+const fingerprint = (u) => crypto.createHash('sha256').update(u.pass).digest('base64url').slice(0, 16);
+function newSession(u) { const head = u.id + '.' + (Date.now() + SESSION_HOURS * 3600 * 1000); return head + '.' + sign(head + '.' + fingerprint(u)); }
+async function currentUser(req) {
   const m = /(?:^|;\s*)ss_admin=([^;]+)/.exec(req.headers.cookie || '');
-  if (!m) return false;
-  const [exp, mac] = m[1].split('.');
-  if (!exp || !mac || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
-  const a = Buffer.from(mac), b = Buffer.from(sign(exp));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!m) return null;
+  const [id, exp, mac] = m[1].split('.');
+  if (!mac || !/^\d{1,9}$/.test(id || '') || !/^\d+$/.test(exp || '') || Number(exp) < Date.now()) return null;
+  const r = await pool.query('select id::int as id, name, email, role, pass from admin_users where id = $1 and active', [Number(id)]);
+  if (!r.rowCount) return null;
+  const a = Buffer.from(mac), b = Buffer.from(sign(id + '.' + exp + '.' + fingerprint(r.rows[0])));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? r.rows[0] : null;
 }
-function passwordOk(given) {
-  if (!ADMIN_PASSWORD || typeof given !== 'string') return false;
-  const a = crypto.createHash('sha256').update(given).digest(), b = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
-  return crypto.timingSafeEqual(a, b);
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+const strong = (pw) => typeof pw === 'string' && pw.length >= 10 && pw.length <= 200;
+
+/* إنشاء حساب المالك عند أول تشغيل من متغيرات البيئة */
+async function ensureOwner() {
+  const email = (process.env.OWNER_EMAIL || '').trim().toLowerCase(), pw = process.env.OWNER_PASSWORD;
+  if (!email || !pw) return;
+  const r = await pool.query(
+    `insert into admin_users (name, email, role, pass) values ($1, $2, 'owner', $3) on conflict (email) do nothing returning id`,
+    [process.env.OWNER_NAME || 'مالك المنصة', email, await hashPassword(pw)]);
+  if (r.rowCount) console.log('[auth] owner account created');
 }
+
 const logins = new Map();
 function loginBlocked(req) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -264,19 +287,71 @@ function loginBlocked(req) {
 const cookie = (value, maxAge) => 'ss_admin=' + value + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + maxAge;
 
 async function adminApi(req, res, pathname) {
-  if (pathname === '/api/admin/login' && req.method === 'POST') {
+  const get = req.method === 'GET', post = req.method === 'POST';
+  if (pathname === '/api/admin/login' && post) {
     const gate = loginBlocked(req);
     if (gate.blocked) return json(res, 429, { error: 'محاولات كثيرة، حاول بعد ربع ساعة' });
     const b = await readJson(req);
-    if (!passwordOk(b.password)) { gate.fail(); return json(res, 401, { error: 'كلمة المرور غير صحيحة' }); }
-    res.setHeader('Set-Cookie', cookie(newSession(), SESSION_HOURS * 3600));
-    return json(res, 200, { ok: true });
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    const r = await pool.query('select id::int as id, name, email, role, pass from admin_users where email = $1 and active', [email]);
+    const ok = await checkPassword(b.password, r.rowCount ? r.rows[0].pass : DUMMY_HASH);
+    if (!r.rowCount || !ok) { gate.fail(); return json(res, 401, { error: 'البريد أو كلمة المرور غير صحيحة' }); }
+    res.setHeader('Set-Cookie', cookie(newSession(r.rows[0]), SESSION_HOURS * 3600));
+    pool.query('update admin_users set last_login = now() where id = $1', [r.rows[0].id]).catch(() => {});
+    return json(res, 200, { ok: true, user: publicUser(r.rows[0]) });
   }
-  if (pathname === '/api/admin/logout' && req.method === 'POST') {
+  if (pathname === '/api/admin/logout' && post) {
     res.setHeader('Set-Cookie', cookie('x', 0));
     return json(res, 200, { ok: true });
   }
-  if (!isAdmin(req)) return json(res, 401, { error: 'سجّل الدخول أولاً' });
+  const me = await currentUser(req);
+  if (!me) return json(res, 401, { error: 'سجّل الدخول أولاً' });
+
+  if (pathname === '/api/admin/me' && get) return json(res, 200, publicUser(me));
+  if (pathname === '/api/admin/me' && post) {
+    const b = await readJson(req);
+    const name = text(b.name, 80);
+    if (b.new_password) {
+      if (!(await checkPassword(b.current_password, me.pass))) return json(res, 400, { error: 'كلمة المرور الحالية غير صحيحة' });
+      if (!strong(b.new_password)) return json(res, 400, { error: 'كلمة المرور الجديدة 10 أحرف على الأقل' });
+      me.pass = await hashPassword(b.new_password);
+      await pool.query('update admin_users set pass = $1, name = coalesce($2, name) where id = $3', [me.pass, name, me.id]);
+      res.setHeader('Set-Cookie', cookie(newSession(me), SESSION_HOURS * 3600));
+    } else if (name) {
+      await pool.query('update admin_users set name = $1 where id = $2', [name, me.id]);
+    }
+    return json(res, 200, { ok: true });
+  }
+  if (pathname.startsWith('/api/admin/users')) {
+    if (me.role !== 'owner') return json(res, 403, { error: 'هذه الصلاحية لمالك المنصة فقط' });
+    if (pathname === '/api/admin/users' && get) {
+      const r = await pool.query('select id::int as id, name, email, role, active, last_login from admin_users order by role = \'owner\' desc, id');
+      return json(res, 200, { users: r.rows });
+    }
+    if (pathname === '/api/admin/users' && post) {
+      const b = await readJson(req);
+      const name = text(b.name, 80), email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+      if (!name) return json(res, 400, { error: 'اكتب اسم المستخدم' });
+      if (!EMAIL.test(email)) return json(res, 400, { error: 'البريد الإلكتروني غير صحيح' });
+      if (!strong(b.password)) return json(res, 400, { error: 'كلمة المرور 10 أحرف على الأقل' });
+      const r = await pool.query(
+        `insert into admin_users (name, email, role, pass) values ($1, $2, 'staff', $3) on conflict (email) do nothing returning id::int as id`,
+        [name, email, await hashPassword(b.password)]);
+      if (!r.rowCount) return json(res, 400, { error: 'هذا البريد مسجل من قبل' });
+      return json(res, 201, { ok: true, id: r.rows[0].id });
+    }
+    const m = /^\/api\/admin\/users\/(\d{1,9})$/.exec(pathname);
+    if (m && post) {
+      const id = Number(m[1]), b = await readJson(req);
+      if (id === me.id) return json(res, 400, { error: 'عدّل حسابك من «حسابي»' });
+      if (b.password != null && !strong(b.password)) return json(res, 400, { error: 'كلمة المرور 10 أحرف على الأقل' });
+      const r = await pool.query(
+        `update admin_users set active = coalesce($1, active), pass = coalesce($2, pass) where id = $3 and role <> 'owner'`,
+        [typeof b.active === 'boolean' ? b.active : null, b.password ? await hashPassword(b.password) : null, id]);
+      return json(res, r.rowCount ? 200 : 404, { ok: !!r.rowCount });
+    }
+    return json(res, 404, { error: 'غير موجود' });
+  }
 
   if (pathname === '/api/admin/requests' && req.method === 'GET') {
     const inq = await pool.query(

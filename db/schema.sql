@@ -166,6 +166,16 @@ create table if not exists maintenance (
   created_at timestamptz default now(),
   closed_at timestamptz
 );
+create table if not exists admin_users (
+  id bigint generated always as identity primary key,
+  name text not null,
+  email text not null unique,
+  role text not null default 'staff' check (role in ('owner','staff')),
+  pass text not null,
+  active boolean not null default true,
+  last_login timestamptz,
+  created_at timestamptz default now()
+);
 insert into cities (name_ar, is_active) values ('جدة', true) on conflict (name_ar) do nothing;
 insert into districts (city_id, name_ar)
   select c.id, v.n from cities c,

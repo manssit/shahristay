@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var S = { tab: 'home', overview: null, inquiries: [], leads: [], units: [], districts: [], contracts: [], payments: [], maintenance: [], tg: null,
+  var S = { tab: 'home', overview: null, inquiries: [], leads: [], units: [], districts: [], contracts: [], payments: [], maintenance: [], tg: null, me: null,
     reqTab: 'inquiry', payFilter: 'open', conFilter: 'active', mntFilter: 'open' };
 
   var TYPE = { studio: 'استوديو', apartment: 'شقة', villa: 'فيلا', floor: 'دور', annex: 'ملحق' };
@@ -108,14 +108,15 @@
   }
   function loadRest(first) {
     return Promise.all([Promise.resolve(first), api('/api/admin/requests'), api('/api/admin/units'), api('/api/admin/contracts'),
-      api('/api/admin/payments'), api('/api/admin/maintenance'), api('/api/admin/telegram')]).then(function (r) {
+      api('/api/admin/payments'), api('/api/admin/maintenance'), api('/api/admin/telegram'), api('/api/admin/me')]).then(function (r) {
       if (r.some(function (x) { return x.status === 401; })) { show(false); return false; }
       if (r.some(function (x) { return !x.ok; })) { show(true); $('stamp').textContent = 'تعذر تحميل البيانات، حاول مرة ثانية'; render(); return true; }
       S.overview = r[0].body; S.inquiries = r[1].body.inquiries; S.leads = r[1].body.leads;
       S.units = r[2].body.units; S.districts = r[2].body.districts; S.contracts = r[3].body.contracts;
-      S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body;
+      S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body; S.me = r[7].body;
+      $('acct').textContent = S.me.name || 'حسابي';
       show(true);
-      $('stamp').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+      $('stamp').textContent = (S.me.role === 'owner' ? 'مالك المنصة' : 'موظف') + '، آخر تحديث ' + new Date().toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
       render(); return true;
     });
   }
@@ -499,16 +500,63 @@
     v.appendChild(g);
   }
 
+  /* ───── الحساب والمستخدمون ───── */
+  function accountSheet() {
+    var me = S.me || {};
+    sheet('حسابي', function (box) {
+      var who = el('div', 'urow'); who.style.borderTop = 'none'; who.style.paddingTop = '0';
+      var info = el('div'); add(info, el('b', null, me.role === 'owner' ? 'مالك المنصة' : 'موظف'), el('span', null, me.email));
+      add(who, info, btn('خروج', null, function () { api('/api/admin/logout', {}).then(function () { show(false); }); }));
+      box.appendChild(who);
+      form(box, [
+        { k: 'name', label: 'الاسم', value: me.name, required: true },
+        { k: 'current_password', label: 'كلمة المرور الحالية', type: 'password', ltr: true, hint: 'اتركها فارغة إذا لا تريد تغيير كلمة المرور.' },
+        { k: 'new_password', label: 'كلمة المرور الجديدة', type: 'password', ltr: true, hint: '10 أحرف على الأقل.' },
+      ], 'حفظ', function (v) {
+        if (!v.new_password) { delete v.new_password; delete v.current_password; }
+        return api('/api/admin/me', v).then(saved(v.new_password ? 'تم تغيير كلمة المرور' : 'تم الحفظ', loadAll));
+      });
+      if (me.role === 'owner') usersBlock(box);
+    });
+  }
+  function usersBlock(box) {
+    var wrap = el('div'); box.appendChild(wrap);
+    function draw() {
+      api('/api/admin/users').then(function (r) {
+        if (!r.ok) return;
+        wrap.textContent = ''; wrap.appendChild(el('div', 'sep', 'مستخدمو لوحة الإدارة'));
+        r.body.users.forEach(function (u) {
+          var row = el('div', 'urow'), info = el('div');
+          add(info, el('b', null, u.name + (u.role === 'owner' ? ' (المالك)' : u.active ? '' : ' (موقوف)')), el('span', null, u.email));
+          row.appendChild(info);
+          if (u.role !== 'owner') row.appendChild(btn(u.active ? 'إيقاف' : 'تفعيل', null, function () {
+            api('/api/admin/users/' + u.id, { active: !u.active }).then(function (x) { if (x.ok) { toast(u.active ? 'تم إيقاف الحساب' : 'تم تفعيل الحساب'); draw(); } });
+          }));
+          wrap.appendChild(row);
+        });
+        wrap.appendChild(el('div', 'sep', 'إضافة موظف'));
+        form(wrap, [
+          { k: 'name', label: 'الاسم', required: true, half: true },
+          { k: 'email', label: 'البريد الإلكتروني', type: 'email', ltr: true, required: true, half: true },
+          { k: 'password', label: 'كلمة مرور مؤقتة', ltr: true, required: true, hint: '10 أحرف على الأقل. الموظف يدير كل الأقسام ولا يستطيع إدارة المستخدمين.' },
+        ], 'إضافة الموظف', function (v) {
+          return api('/api/admin/users', v).then(function (x) { if (x.ok) { toast('تمت إضافة الموظف'); draw(); } return x; });
+        });
+      });
+    }
+    draw();
+  }
+
   /* ───── البداية ───── */
   $('login').addEventListener('submit', function (e) {
     e.preventDefault(); $('err').textContent = ''; $('enter').disabled = true;
-    api('/api/admin/login', { password: $('pw').value }).then(function (r) {
+    api('/api/admin/login', { email: $('em').value, password: $('pw').value }).then(function (r) {
       $('enter').disabled = false;
       if (!r.ok) { $('err').textContent = (r.body && r.body.error) || 'تعذر الدخول'; return; }
       $('pw').value = ''; S.tab = 'home'; loadAll();
     }).catch(function () { $('enter').disabled = false; $('err').textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
   });
-  $('out').onclick = function () { api('/api/admin/logout', {}).then(function () { show(false); }); };
+  $('acct').onclick = accountSheet;
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('board').classList.contains('hidden') && !$('layer').firstChild) loadAll(); });
   loadAll();
 })();
