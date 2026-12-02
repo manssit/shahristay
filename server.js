@@ -150,6 +150,7 @@ async function initDb() {
         client.release();
       }
       await loadTelegramChat();
+      manage.startDigest();
       dbReady = true;
       console.log('[db] ready');
       return;
@@ -221,10 +222,10 @@ function limited(req) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some((t) => now - t < 10 * 60 * 1000)) hits.delete(k); }, 5 * 60 * 1000).unref();
 
-function readJson(req) {
+function readJson(req, max) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) reject(Object.assign(new Error('too large'), { status: 413 })); else chunks.push(c); });
+    req.on('data', (c) => { size += c.length; if (size > (max || MAX_BODY)) reject(Object.assign(new Error('too large'), { status: 413 })); else chunks.push(c); });
     req.on('end', () => { try { const v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); if (!v || typeof v !== 'object' || Array.isArray(v)) throw 0; resolve(v); } catch (_) { reject(Object.assign(new Error('bad json'), { status: 400 })); } });
     req.on('error', reject);
   });
@@ -321,7 +322,7 @@ async function adminApi(req, res, pathname) {
     const r = await pool.query('update ' + table + ' set status = $1 where id = $2', [b.status, id]);
     return json(res, r.rowCount ? 200 : 404, { ok: !!r.rowCount });
   }
-  return json(res, 404, { error: 'غير موجود' });
+  return manage.handle(req, res, pathname);
 }
 
 /* ───────── إشعار الطلب الجديد ─────────
@@ -354,6 +355,8 @@ function notify(lines) {
     .catch((e) => console.error('[notify] failed:', e.message));
 }
 
+const manage = require('./lib/manage')({ pool, json, readJson, text, PHONE, notify });
+
 /* ───────── المسارات ───────── */
 async function api(req, res, pathname) {
   if (pathname === '/api/health') return json(res, dbReady ? 200 : 503, { ok: dbReady });
@@ -365,6 +368,8 @@ async function api(req, res, pathname) {
     const r = await pool.query(
       `select l.id::int as id, l.title, l.unit_type, l.monthly_price::float8 as monthly_price, l.beds, l.baths, l.area_m2,
               l.furnished, l.cover_url, l.price_includes, l.price_excludes, l.min_months, l.max_months,
+              case when l.ad_license_number <> '' and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
+                   then l.ad_license_number end as ad_license_number,
               case when d.id is null then null else json_build_object('name_ar', d.name_ar) end as districts
          from listings l left join districts d on d.id = l.district_id
         where l.status = 'published'
@@ -422,6 +427,14 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain', 'method not allowed');
+  const mm = /^\/media\/(\d{1,12})$/.exec(pathname);
+  if (mm) {
+    if (!dbReady) return send(res, 503, 'text/plain', 'unavailable', { 'Cache-Control': 'no-store' });
+    manage.media(res, Number(mm[1]))
+      .then((found) => { if (!found) send(res, 404, 'text/plain', 'not found', { 'Cache-Control': 'no-store' }); })
+      .catch((e) => { console.error('[media]', e.message); if (!res.headersSent) send(res, 500, 'text/plain', 'error', { 'Cache-Control': 'no-store' }); });
+    return;
+  }
   sendStatic(req, res, pathname);
 });
 server.requestTimeout = 15000;

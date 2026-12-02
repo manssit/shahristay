@@ -202,7 +202,7 @@ footer a{color:#5EC8B4}
       var b=document.createElement("button");b.className="unit";b.type="button";
       var media=u.cover_url?'<img class="px" src="'+esc(u.cover_url)+'" alt="" loading="lazy">'
         :'<div class="word" style="background:'+TINT[i%4]+'">'+esc(TYPE[u.unit_type]||"وحدة")+'</div><span class="soonph">الصور قريبًا</span>';
-      b.innerHTML='<div class="media">'+media+'<div class="tags"><span class="lic">إعلان مرخص</span>'+(u.furnished?"<span>مفروشة</span>":"")+'</div></div>'
+      b.innerHTML='<div class="media">'+media+'<div class="tags">'+(u.ad_license_number?'<span class="lic">ترخيص الإعلان '+esc(u.ad_license_number)+'</span>':"")+(u.furnished?"<span>مفروشة</span>":"")+'</div></div>'
         +'<div class="body"><h3>'+esc(u.title)+'</h3><div class="meta">حي '+esc(where(u))+"، "+u.beds+" غرفة، "+(u.area_m2||"")+" م²</div>"
         +'<div class="price">'+fmt(u.monthly_price)+' ريال <small>في الشهر</small></div></div>';
       b.onclick=function(){openSheet(u);};

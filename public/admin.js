@@ -1,0 +1,514 @@
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { tab: 'home', overview: null, inquiries: [], leads: [], units: [], districts: [], contracts: [], payments: [], maintenance: [], tg: null,
+    reqTab: 'inquiry', payFilter: 'open', conFilter: 'active', mntFilter: 'open' };
+
+  var TYPE = { studio: 'استوديو', apartment: 'شقة', villa: 'فيلا', floor: 'دور', annex: 'ملحق' };
+  var USTATUS = { published: ['معروضة', 'ok'], rented: ['مؤجرة', 'warn'], paused: ['موقوفة', ''], draft: ['مسودة', ''] };
+  var KIND = { owner: 'مالك وحدة', b2b: 'جهة أو شركة', notify: 'باحث عن سكن' };
+  var METHOD = { transfer: 'تحويل بنكي', cash: 'نقد', card: 'بطاقة', other: 'أخرى' };
+  var PRIO = { high: ['عاجل', 'bad'], normal: ['عادي', ''], low: ['منخفض', ''] };
+
+  /* ───── أدوات ───── */
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+  function sar(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+  function day(iso) { if (!iso) return ''; var d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso); return d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function stamp(iso) { var d = new Date(iso); return d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short' }) + '، ' + d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
+  function today() { var d = new Date(Date.now() + 3 * 3600 * 1000); return d.toISOString().slice(0, 10); }
+  function intl(p) { p = String(p || '').replace(/[^\d]/g, ''); return p.indexOf('05') === 0 ? '966' + p.slice(1) : p; }
+  function months(n) { return n + (n === 1 ? ' شهر' : n === 2 ? ' شهرين' : n <= 10 ? ' أشهر' : ' شهر'); }
+  function tag(txt, cls) { return el('span', 'tag' + (cls ? ' ' + cls : ''), txt); }
+  function btn(txt, cls, fn) { var b = el('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; }
+  function contact(phone) {
+    var act = el('div', 'act');
+    var call = el('a', 'call', phone); call.href = 'tel:' + phone;
+    var wa = el('a', 'wa', 'واتساب'); wa.href = 'https://wa.me/' + intl(phone); wa.target = '_blank'; wa.rel = 'noopener';
+    return add(act, call, wa);
+  }
+  function toast(msg) {
+    var t = el('div', 'toast', msg); t.setAttribute('role', 'status'); document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2600);
+  }
+  function api(path, body) {
+    return fetch(path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401 && path !== '/api/admin/login') show(false);
+        return { status: r.status, ok: r.ok, body: j };
+      }); });
+  }
+  function show(inside) { $('gate').classList.toggle('hidden', inside); $('board').classList.toggle('hidden', !inside); if (!inside) closeSheet(); }
+
+  /* ───── النافذة والنماذج ───── */
+  function closeSheet() { $('layer').textContent = ''; document.body.style.overflow = ''; }
+  function sheet(title, build) {
+    closeSheet();
+    var veil = el('div', 'veil'), box = el('div', 'sheet'), h = el('h3');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
+    add(h, el('span', null, title), btn('×', 'x', closeSheet)); h.lastChild.setAttribute('aria-label', 'إغلاق');
+    add(box, h); build(box); add(veil, box);
+    veil.addEventListener('click', function (e) { if (e.target === veil) closeSheet(); });
+    $('layer').appendChild(veil); document.body.style.overflow = 'hidden';
+    var first = box.querySelector('input,select,textarea'); if (first && window.innerWidth > 640) first.focus();
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+  /* fields: [{k, label, type, value, options, required, hint, ltr, half}] */
+  function form(box, fields, submitText, onSubmit) {
+    var f = el('form'), inputs = {}, row = null;
+    fields.forEach(function (d) {
+      var wrap = el('div', 'f'), input, id = 'f_' + d.k;
+      if (d.type === 'check') {
+        wrap = el('label', 'check'); input = el('input'); input.type = 'checkbox'; input.checked = !!d.value;
+        add(wrap, input, el('span', null, d.label));
+      } else {
+        var lab = el('label', null, d.label); lab.htmlFor = id; add(wrap, lab);
+        if (d.type === 'select') {
+          input = el('select', 'in');
+          d.options.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; input.appendChild(op); });
+          if (d.value != null) input.value = String(d.value);
+        } else if (d.type === 'area') { input = el('textarea', 'in'); input.value = d.value || ''; }
+        else {
+          input = el('input', 'in' + (d.ltr || d.type === 'number' || d.type === 'date' || d.type === 'tel' ? ' ltr' : ''));
+          input.type = d.type || 'text'; input.value = d.value == null ? '' : d.value;
+          if (d.type === 'number') { input.inputMode = 'decimal'; input.min = '0'; input.step = 'any'; }
+          if (d.type === 'tel') { input.inputMode = 'tel'; input.placeholder = '05xxxxxxxx'; }
+          if (d.list) { var dl = el('datalist'); dl.id = id + '_l'; d.list.forEach(function (o) { var op = el('option'); op.value = o; dl.appendChild(op); }); input.setAttribute('list', dl.id); wrap.appendChild(dl); }
+        }
+        input.id = id; if (d.required) input.required = true;
+        add(wrap, input); if (d.hint) add(wrap, el('div', 'hint', d.hint));
+      }
+      inputs[d.k] = input;
+      if (d.half) { if (!row) { row = el('div', 'row2'); f.appendChild(row); } row.appendChild(wrap); if (row.children.length === 2) row = null; }
+      else { row = null; f.appendChild(wrap); }
+    });
+    var go = el('button', 'btn', submitText); go.type = 'submit';
+    var err = el('div', 'err'); err.setAttribute('role', 'alert');
+    add(f, go, err);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); err.textContent = ''; go.disabled = true;
+      var v = {}; Object.keys(inputs).forEach(function (k) { var i = inputs[k]; v[k] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
+      Promise.resolve(onSubmit(v)).then(function (r) {
+        go.disabled = false;
+        if (r && r.ok === false) err.textContent = (r.body && r.body.error) || 'تعذر الحفظ';
+      }).catch(function () { go.disabled = false; err.textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
+    });
+    box.appendChild(f);
+    return inputs;
+  }
+  function saved(msg, reload) { return function (r) { if (!r.ok) return r; closeSheet(); toast(msg); return reload().then(function () { return r; }); }; }
+
+  /* ───── التحميل ───── */
+  function loadAll() {
+    return api('/api/admin/overview').then(function (first) {
+      if (first.status === 401) { show(false); return false; }
+      return loadRest(first);
+    });
+  }
+  function loadRest(first) {
+    return Promise.all([Promise.resolve(first), api('/api/admin/requests'), api('/api/admin/units'), api('/api/admin/contracts'),
+      api('/api/admin/payments'), api('/api/admin/maintenance'), api('/api/admin/telegram')]).then(function (r) {
+      if (r.some(function (x) { return x.status === 401; })) { show(false); return false; }
+      if (r.some(function (x) { return !x.ok; })) { show(true); $('stamp').textContent = 'تعذر تحميل البيانات، حاول مرة ثانية'; render(); return true; }
+      S.overview = r[0].body; S.inquiries = r[1].body.inquiries; S.leads = r[1].body.leads;
+      S.units = r[2].body.units; S.districts = r[2].body.districts; S.contracts = r[3].body.contracts;
+      S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body;
+      show(true);
+      $('stamp').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+      render(); return true;
+    });
+  }
+
+  /* ───── التنقل ───── */
+  var TABS = [['home', 'الرئيسية'], ['requests', 'الطلبات'], ['units', 'الوحدات'], ['contracts', 'العقود'], ['payments', 'الدفعات'], ['maintenance', 'الصيانة']];
+  function go(tab) { S.tab = tab; render(); window.scrollTo(0, 0); }
+  function counts() {
+    var isNew = function (x) { return (x.status || 'new') === 'new'; };
+    return {
+      requests: S.inquiries.filter(isNew).length + S.leads.filter(isNew).length,
+      payments: S.payments.filter(function (p) { return p.overdue; }).length,
+      maintenance: S.maintenance.filter(function (m) { return m.status !== 'done'; }).length,
+    };
+  }
+  function renderNav() {
+    var nav = $('nav'), c = counts(); nav.textContent = '';
+    TABS.forEach(function (t) {
+      var b = btn(t[1], null, function () { go(t[0]); });
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(S.tab === t[0]));
+      if (c[t[0]]) b.appendChild(el('span', 'dot' + (t[0] === 'payments' ? ' red' : ''), c[t[0]]));
+      nav.appendChild(b);
+    });
+    var cur = nav.querySelector('[aria-selected=true]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function head(title, sub, addText, addFn) {
+    var h = el('div', 'head'), t = el('h2', null, title);
+    if (sub) { t.appendChild(document.createTextNode(' ')); t.appendChild(el('span', 'sub', sub)); }
+    return add(h, t, addText ? btn(addText, 'add', addFn) : null);
+  }
+  function chips(options, current, onPick) {
+    var c = el('div', 'chips');
+    options.forEach(function (o) { var b = btn(o[1], null, function () { onPick(o[0]); }); b.setAttribute('aria-pressed', String(current === o[0])); c.appendChild(b); });
+    return c;
+  }
+  function empty(title, text) { var e = el('div', 'empty'); return add(e, el('b', null, title), document.createTextNode(text || '')); }
+  function render() {
+    renderNav();
+    var v = $('view'); v.textContent = '';
+    ({ home: viewHome, requests: viewRequests, units: viewUnits, contracts: viewContracts, payments: viewPayments, maintenance: viewMaintenance })[S.tab](v);
+  }
+
+  /* ───── الرئيسية ───── */
+  function tile(k, value, unit, sub, cls, tab) {
+    var t = btn(null, 'tile' + (cls ? ' ' + cls : ''), function () { go(tab); });
+    var v = el('div', 'v'); v.appendChild(el('span', 'num', value)); if (unit) { v.appendChild(document.createTextNode(' ')); v.appendChild(el('small', null, unit)); }
+    return add(t, el('div', 'k', k), v, el('div', 's', sub || ' '));
+  }
+  function viewHome(v) {
+    var o = S.overview; if (!o) { v.appendChild(empty('لا توجد بيانات', '')); return; }
+    var g = el('div', 'tiles');
+    add(g,
+      tile('الدخل الشهري من العقود السارية', sar(o.monthly_income), 'ريال', 'المحصّل هذا الشهر: ' + sar(o.collected_month) + ' ريال', 'wide', 'contracts'),
+      tile('طلبات جديدة', o.new_inquiries + o.new_leads, null, o.new_inquiries + ' استئجار، ' + o.new_leads + ' اهتمام', (o.new_inquiries + o.new_leads) ? 'hot' : '', 'requests'),
+      tile('دفعات متأخرة', o.overdue_count, null, o.overdue_count ? sar(o.overdue_amount) + ' ريال' : 'لا يوجد تأخير', o.overdue_count ? 'red' : '', 'payments'),
+      tile('مستحقة خلال 7 أيام', o.due_week_count, null, o.due_week_count ? sar(o.due_week_amount) + ' ريال' : '', '', 'payments'),
+      tile('الوحدات', o.units_total, null, o.units_rented + ' مؤجرة، ' + o.units_published + ' معروضة', '', 'units'),
+      tile('عقود سارية', o.contracts_active, null, o.ending_soon ? o.ending_soon + ' تنتهي خلال 30 يوم' : '', o.ending_soon ? 'hot' : '', 'contracts'),
+      tile('صيانة مفتوحة', o.maintenance_open, null, o.maintenance_cost_month ? 'تكلفة الشهر: ' + sar(o.maintenance_cost_month) + ' ريال' : '', '', 'maintenance'));
+    v.appendChild(g);
+    if (o.units_total) {
+      var occ = Math.round(100 * o.units_rented / o.units_total), c = el('div', 'card'); c.style.marginTop = '12px';
+      var top = el('div', 'top'); add(top, el('div', 'name', 'نسبة الإشغال'), el('div', 'amount num', occ + '%'));
+      var bar = el('div', 'bar2'), fill = el('i'); fill.style.width = occ + '%'; bar.appendChild(fill);
+      add(c, top, bar); v.appendChild(c);
+    }
+    v.appendChild(telegramStrip());
+  }
+  function telegramStrip(msg) {
+    var t = S.tg || {}, box = el('div', 'strip' + (t.linked ? ' on' : ''));
+    box.appendChild(el('span', null, msg || (!t.configured ? 'تنبيهات تيليجرام غير مفعلة: رمز البوت غير مضاف.' : t.linked ? 'تنبيهات تيليجرام مفعلة، مع ملخص يومي الساعة 9 صباحاً.' : 'اضغط Start في محادثة البوت ثم اربط التنبيهات.')));
+    if (t.configured) {
+      var b = btn(t.linked ? 'تنبيه تجريبي' : 'ربط التنبيهات', null, function () {
+        b.disabled = true;
+        api(t.linked ? '/api/admin/telegram/test' : '/api/admin/telegram/link', {}).then(function (r) {
+          var text = !r.ok ? ((r.body && r.body.error) || 'تعذر التنفيذ') : t.linked ? 'أُرسل التنبيه التجريبي.' : 'تم الربط.';
+          if (r.ok) t.linked = true;
+          box.replaceWith(telegramStrip(text));
+        }).catch(function () { b.disabled = false; });
+      });
+      box.appendChild(b);
+    }
+    return box;
+  }
+
+  /* ───── الطلبات ───── */
+  function setStatus(type, x, status) {
+    if ((x.status || 'new') === status) return;
+    var prev = x.status; x.status = status; render();
+    api('/api/admin/status', { type: type, id: x.id, status: status }).then(function (r) { if (!r.ok) { x.status = prev; render(); } })
+      .catch(function () { x.status = prev; render(); });
+  }
+  function statusRow(type, x) {
+    var st = el('div', 'st');
+    [['new', 'جديد'], ['contacted', 'تم التواصل'], ['closed', 'مغلق']].forEach(function (s) {
+      var b = btn(s[1], null, function () { setStatus(type, x, s[0]); }); b.setAttribute('aria-pressed', String((x.status || 'new') === s[0])); st.appendChild(b);
+    });
+    return st;
+  }
+  function viewRequests(v) {
+    var isNew = function (x) { return (x.status || 'new') === 'new'; };
+    v.appendChild(head('الطلبات'));
+    v.appendChild(chips([['inquiry', 'طلبات الاستئجار (' + S.inquiries.filter(isNew).length + ')'], ['lead', 'تسجيلات الاهتمام (' + S.leads.filter(isNew).length + ')']], S.reqTab, function (k) { S.reqTab = k; render(); }));
+    var rows = S.reqTab === 'inquiry' ? S.inquiries : S.leads, g = el('div', 'grid');
+    if (!rows.length) g.appendChild(empty(S.reqTab === 'inquiry' ? 'لا توجد طلبات استئجار بعد' : 'لا توجد تسجيلات اهتمام بعد', ''));
+    rows.forEach(function (x) {
+      var c = el('div', 'card ' + ((x.status || 'new') === 'new' ? 'new' : x.status === 'closed' ? 'dim' : ''));
+      var top = el('div', 'top'); add(top, el('div', 'name', x.name || 'بدون اسم'), el('div', 'when', stamp(x.created_at))); c.appendChild(top);
+      var meta = el('div', 'meta');
+      if (S.reqTab === 'inquiry') {
+        c.appendChild(el('div', 'line', x.unit || 'وحدة محذوفة'));
+        if (x.ref) meta.appendChild(tag(x.ref, 'ref'));
+        if (x.months) meta.appendChild(tag(months(x.months)));
+        if (x.move_in) meta.appendChild(tag('السكن: ' + day(x.move_in)));
+        if (x.price) meta.appendChild(tag(sar(x.price) + ' ريال شهرياً'));
+      } else { meta.appendChild(tag(KIND[x.kind] || x.kind)); if (x.city) meta.appendChild(tag(x.city)); }
+      add(c, meta, contact(x.phone));
+      if (S.reqTab === 'inquiry' && x.status !== 'closed') {
+        var a = el('div', 'act'); a.appendChild(btn('إنشاء عقد من الطلب', 'prime', function () { contractForm(x); })); c.appendChild(a);
+      }
+      c.appendChild(statusRow(S.reqTab, x));
+      g.appendChild(c);
+    });
+    v.appendChild(g);
+  }
+
+  /* ───── الوحدات ───── */
+  function licenceTag(u) {
+    if (!u.ad_license_number) return u.status === 'published' ? tag('بدون رقم ترخيص إعلان', 'bad') : null;
+    if (u.ad_license_expiry && u.ad_license_expiry < today()) return tag('ترخيص الإعلان منتهٍ', 'bad');
+    return tag('ترخيص ' + u.ad_license_number + (u.ad_license_expiry ? '، حتى ' + day(u.ad_license_expiry) : ''), 'ok');
+  }
+  function viewUnits(v) {
+    v.appendChild(head('الوحدات', S.units.length ? '(' + S.units.length + ')' : '', '+ وحدة', function () { unitForm(null); }));
+    var g = el('div', 'grid');
+    if (!S.units.length) g.appendChild(empty('لا توجد وحدات', 'أضف أول وحدة لتظهر في الموقع.'));
+    S.units.forEach(function (u) {
+      var c = el('div', 'card ucard'), pic = el('div', 'pic' + (u.cover_url ? '' : ' none'), u.cover_url ? '' : 'بدون صورة'), st = USTATUS[u.status] || [u.status, ''];
+      if (u.cover_url) { var im = el('img'); im.src = u.cover_url; im.alt = ''; im.loading = 'lazy'; pic.appendChild(im); }
+      pic.appendChild(tag(st[0], st[1]));
+      var body = el('div', 'body'), top = el('div', 'top');
+      var price = el('div', 'amount'); add(price, el('span', 'num', sar(u.monthly_price)), document.createTextNode(' '), el('small', null, 'ريال'));
+      add(top, el('div', 'name', u.title), price);
+      var meta = el('div', 'meta');
+      add(meta, tag(TYPE[u.unit_type] || u.unit_type), u.district ? tag(u.district) : null, tag(u.beds + ' غرف، ' + u.baths + ' حمام'), u.area_m2 ? tag(u.area_m2 + ' م²') : null,
+        tag(u.furnished ? 'مفروشة' : 'غير مفروشة'), licenceTag(u), u.maintenance_open ? tag('صيانة مفتوحة: ' + u.maintenance_open, 'warn') : null);
+      add(body, top, meta);
+      if (u.contract) body.appendChild(el('div', 'line', 'المستأجر: ' + u.contract.tenant_name + '، حتى ' + day(u.contract.end_date)));
+      if (u.owner_name) body.appendChild(el('div', 'hint', 'المالك: ' + u.owner_name));
+      var act = el('div', 'act');
+      add(act, btn('تعديل', 'soft', function () { unitForm(u); }), btn(u.cover_url ? 'تغيير الصورة' : 'إضافة صورة', 'soft', function () { pickPhoto(u); }),
+        u.status !== 'rented' ? btn('عقد جديد', 'prime', function () { contractForm(null, u); }) : null);
+      add(body, act); add(c, pic, body); g.appendChild(c);
+    });
+    v.appendChild(g);
+  }
+  function unitForm(u) {
+    u = u || {};
+    sheet(u.id ? 'تعديل الوحدة' : 'وحدة جديدة', function (box) {
+      form(box, [
+        { k: 'title', label: 'اسم الوحدة', value: u.title, required: true, hint: 'مثال: استوديو مفروش، برج السلامة' },
+        { k: 'unit_type', label: 'النوع', type: 'select', value: u.unit_type || 'apartment', options: Object.keys(TYPE).map(function (k) { return [k, TYPE[k]]; }), half: true },
+        { k: 'district', label: 'الحي', value: u.district, list: S.districts, half: true },
+        { k: 'monthly_price', label: 'السعر الشهري (ريال)', type: 'number', value: u.monthly_price, required: true, half: true },
+        { k: 'area_m2', label: 'المساحة (م²)', type: 'number', value: u.area_m2, half: true },
+        { k: 'beds', label: 'غرف النوم', type: 'number', value: u.beds == null ? 1 : u.beds, half: true },
+        { k: 'baths', label: 'دورات المياه', type: 'number', value: u.baths == null ? 1 : u.baths, half: true },
+        { k: 'furnished', label: 'الوحدة مفروشة', type: 'check', value: u.furnished !== false },
+        { k: 'price_includes', label: 'السعر يشمل', value: (u.price_includes || []).join('، '), hint: 'افصل بفاصلة: الماء، الإنترنت، الصيانة' },
+        { k: 'price_excludes', label: 'السعر لا يشمل', value: (u.price_excludes || []).join('، ') },
+        { k: 'status', label: 'الحالة', type: 'select', value: u.status || 'draft', options: (u.contract ? [['rented', 'مؤجرة']] : [['draft', 'مسودة (لا تظهر في الموقع)'], ['published', 'معروضة في الموقع'], ['paused', 'موقوفة مؤقتاً']]) },
+        { k: 'ad_license_number', label: 'رقم ترخيص الإعلان العقاري', value: u.ad_license_number, ltr: true, half: true },
+        { k: 'ad_license_expiry', label: 'انتهاء الترخيص', type: 'date', value: u.ad_license_expiry, half: true },
+        { k: 'owner_name', label: 'اسم المالك', value: u.owner_name, half: true },
+        { k: 'owner_phone', label: 'جوال المالك', type: 'tel', value: u.owner_phone, half: true },
+        { k: 'notes', label: 'ملاحظات داخلية', type: 'area', value: u.notes },
+      ], 'حفظ', function (v) {
+        return api('/api/admin/units' + (u.id ? '/' + u.id : ''), v).then(saved('تم حفظ الوحدة', loadAll));
+      });
+      if (u.id && !u.contract) {
+        var del = btn('حذف الوحدة', 'danger', function () {
+          if (!window.confirm('حذف الوحدة نهائياً؟')) return;
+          api('/api/admin/units/' + u.id + '/delete', {}).then(function (r) {
+            if (!r.ok) { toast((r.body && r.body.error) || 'تعذر الحذف'); return; }
+            closeSheet(); toast('تم حذف الوحدة'); loadAll();
+          });
+        });
+        del.style.cssText = 'width:100%;border-radius:14px;padding:12px;font-weight:700;margin-top:4px';
+        box.appendChild(del);
+      }
+    });
+  }
+  function pickPhoto(u) {
+    var input = el('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = function () {
+      var file = input.files && input.files[0]; if (!file) return;
+      toast('جاري رفع الصورة');
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var max = 1600, k = Math.min(1, max / Math.max(img.width, img.height)), cv = el('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        var q = 0.84, data = cv.toDataURL('image/jpeg', q);
+        while (data.length > 1500000 && q > 0.4) { q -= 0.12; data = cv.toDataURL('image/jpeg', q); }
+        api('/api/admin/units/' + u.id + '/photo', { data: data }).then(function (r) {
+          if (!r.ok) { toast((r.body && r.body.error) || 'تعذر رفع الصورة'); return; }
+          toast('تم حفظ الصورة'); loadAll();
+        }).catch(function () { toast('تعذر رفع الصورة'); });
+      };
+      img.onerror = function () { toast('تعذر قراءة الصورة'); };
+      img.src = url;
+    };
+    input.click();
+  }
+
+  /* ───── العقود ───── */
+  function contractForm(inquiry, unit) {
+    var free = S.units.filter(function (u) { return u.status !== 'rented'; });
+    if (!free.length) { toast('لا توجد وحدة متاحة للتأجير'); return; }
+    var pre = unit || (inquiry && S.units.filter(function (u) { return u.title === inquiry.unit && u.status !== 'rented'; })[0]) || free[0];
+    sheet('عقد جديد', function (box) {
+      var inputs = form(box, [
+        { k: 'listing_id', label: 'الوحدة', type: 'select', value: pre.id, options: free.map(function (u) { return [u.id, u.title]; }) },
+        { k: 'tenant_name', label: 'اسم المستأجر', value: inquiry && inquiry.name, required: true, half: true },
+        { k: 'tenant_phone', label: 'جوال المستأجر', type: 'tel', value: inquiry && inquiry.phone, required: true, half: true },
+        { k: 'start_date', label: 'بداية العقد', type: 'date', value: (inquiry && inquiry.move_in) || today(), required: true, half: true },
+        { k: 'months', label: 'المدة', type: 'select', value: (inquiry && inquiry.months) || 1, half: true, options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return [n, months(n)]; }) },
+        { k: 'monthly_rent', label: 'الإيجار الشهري (ريال)', type: 'number', value: pre.monthly_price, required: true, half: true },
+        { k: 'deposit', label: 'التأمين (ريال)', type: 'number', value: '', half: true },
+        { k: 'ejar_number', label: 'رقم العقد في إيجار', value: '', ltr: true, hint: 'اختياري، يمكن إضافته لاحقاً بعد التوثيق.' },
+        { k: 'notes', label: 'ملاحظات', type: 'area', value: '' },
+      ], 'إنشاء العقد وجدول الدفعات', function (v) {
+        if (inquiry) v.inquiry_id = inquiry.id;
+        return api('/api/admin/contracts', v).then(saved('تم إنشاء العقد', function () { S.tab = 'contracts'; S.conFilter = 'active'; return loadAll(); }));
+      });
+      inputs.listing_id.addEventListener('change', function () {
+        var u = S.units.filter(function (x) { return String(x.id) === inputs.listing_id.value; })[0]; if (u) inputs.monthly_rent.value = u.monthly_price;
+      });
+      box.insertBefore(el('div', 'hint', 'تُنشأ دفعة لكل شهر، وتتحول الوحدة إلى مؤجرة وتختفي من الموقع.'), box.querySelector('form'));
+      box.querySelector('.hint').style.marginBottom = '12px';
+    });
+  }
+  function endContract(c, status) {
+    var word = status === 'ended' ? 'إنهاء' : 'إلغاء';
+    if (!window.confirm(word + ' عقد ' + c.tenant_name + '؟ تُحذف الدفعات القادمة غير المدفوعة وتصبح الوحدة موقوفة.')) return;
+    api('/api/admin/contracts/' + c.id, { status: status }).then(function (r) {
+      if (!r.ok) { toast((r.body && r.body.error) || 'تعذر التنفيذ'); return; }
+      toast(status === 'ended' ? 'تم إنهاء العقد' : 'تم إلغاء العقد'); loadAll();
+    });
+  }
+  function editContract(c) {
+    sheet('بيانات العقد', function (box) {
+      form(box, [
+        { k: 'ejar_number', label: 'رقم العقد في إيجار', value: c.ejar_number, ltr: true },
+        { k: 'notes', label: 'ملاحظات', type: 'area', value: c.notes },
+      ], 'حفظ', function (v) { return api('/api/admin/contracts/' + c.id, v).then(saved('تم الحفظ', loadAll)); });
+      if (c.status === 'active') {
+        var a = el('div', 'act');
+        add(a, btn('إنهاء العقد', 'soft', function () { closeSheet(); endContract(c, 'ended'); }), btn('إلغاء العقد', 'danger', function () { closeSheet(); endContract(c, 'cancelled'); }));
+        box.appendChild(a);
+      }
+    });
+  }
+  function viewContracts(v) {
+    v.appendChild(head('العقود', '', '+ عقد', function () { contractForm(null); }));
+    v.appendChild(chips([['active', 'سارية'], ['past', 'منتهية وملغاة']], S.conFilter, function (k) { S.conFilter = k; render(); }));
+    var rows = S.contracts.filter(function (c) { return S.conFilter === 'active' ? c.status === 'active' : c.status !== 'active'; }), g = el('div', 'grid');
+    if (!rows.length) g.appendChild(empty(S.conFilter === 'active' ? 'لا توجد عقود سارية' : 'لا توجد عقود سابقة', S.conFilter === 'active' ? 'أنشئ عقداً من طلب استئجار أو من زر «عقد».' : ''));
+    var soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    rows.forEach(function (c) {
+      var card = el('div', 'card' + (c.payments_overdue ? ' alert' : '') + (c.status !== 'active' ? ' dim' : ''));
+      var top = el('div', 'top'), amt = el('div', 'amount'); add(amt, el('span', 'num', sar(c.monthly_rent)), document.createTextNode(' '), el('small', null, 'ريال شهرياً'));
+      add(top, el('div', 'name', c.tenant_name), amt);
+      var meta = el('div', 'meta');
+      add(meta, tag(day(c.start_date) + ' إلى ' + day(c.end_date)), tag(months(c.months)),
+        c.status === 'ended' ? tag('منتهٍ') : c.status === 'cancelled' ? tag('ملغى', 'bad') : c.end_date <= soon ? tag('ينتهي قريباً', 'warn') : null,
+        c.ejar_number ? tag('إيجار: ' + c.ejar_number, 'ok') : c.status === 'active' ? tag('غير موثق في إيجار بعد', 'warn') : null,
+        c.deposit ? tag('تأمين ' + sar(c.deposit) + ' ريال') : null,
+        c.payments_overdue ? tag('دفعات متأخرة: ' + c.payments_overdue, 'bad') : null);
+      var bar = el('div', 'bar2'), fill = el('i'); fill.style.width = (c.payments_total ? 100 * c.payments_paid / c.payments_total : 0) + '%'; bar.appendChild(fill);
+      add(card, top, el('div', 'line', c.unit), meta, bar,
+        el('div', 'hint', 'المدفوع ' + c.payments_paid + ' من ' + c.payments_total + (c.next_due ? '، الدفعة القادمة ' + day(c.next_due) : '')), contact(c.tenant_phone));
+      var act = el('div', 'act');
+      add(act, btn('الدفعات', 'soft', function () { S.payFilter = 'all'; S.payContract = c.id; go('payments'); }), btn('بيانات العقد', 'soft', function () { editContract(c); }));
+      card.appendChild(act); g.appendChild(card);
+    });
+    v.appendChild(g);
+  }
+
+  /* ───── الدفعات ───── */
+  function payForm(p) {
+    sheet('تسجيل دفعة', function (box) {
+      box.appendChild(el('div', 'line', p.tenant_name + '، ' + p.unit)); box.lastChild.style.marginBottom = '12px';
+      form(box, [
+        { k: 'amount', label: 'المبلغ المستلم (ريال)', type: 'number', value: p.amount, required: true, half: true },
+        { k: 'paid_at', label: 'تاريخ الدفع', type: 'date', value: today(), required: true, half: true },
+        { k: 'method', label: 'طريقة الدفع', type: 'select', value: 'transfer', options: Object.keys(METHOD).map(function (k) { return [k, METHOD[k]]; }) },
+        { k: 'note', label: 'ملاحظة', value: '' },
+      ], 'تسجيل الدفعة', function (v) { v.status = 'paid'; return api('/api/admin/payments/' + p.id, v).then(saved('تم تسجيل الدفعة', loadAll)); });
+    });
+  }
+  function viewPayments(v) {
+    var one = S.payContract && S.contracts.filter(function (c) { return c.id === S.payContract; })[0];
+    v.appendChild(head('الدفعات', one ? '(' + one.tenant_name + ')' : ''));
+    if (one) v.appendChild(chips([['x', 'عرض كل العقود']], null, function () { S.payContract = null; S.payFilter = 'open'; render(); }));
+    else v.appendChild(chips([['open', 'المستحقة'], ['overdue', 'المتأخرة'], ['paid', 'المدفوعة'], ['all', 'الكل']], S.payFilter, function (k) { S.payFilter = k; render(); }));
+    var limit = new Date(Date.now() + 35 * 86400000).toISOString().slice(0, 10);
+    var rows = S.payments.filter(function (p) {
+      if (one) return p.contract_id === one.id;
+      if (S.payFilter === 'overdue') return p.overdue;
+      if (S.payFilter === 'paid') return p.status === 'paid';
+      if (S.payFilter === 'open') return p.status === 'due' && p.due_date <= limit;
+      return true;
+    });
+    if (!one && S.payFilter === 'paid') rows = rows.slice().reverse();
+    var total = rows.reduce(function (s, p) { return s + p.amount; }, 0), g = el('div', 'grid');
+    if (rows.length) { var sum = el('div', 'hint', 'العدد ' + rows.length + '، الإجمالي ' + sar(total) + ' ريال'); sum.style.margin = '0 2px 10px'; v.appendChild(sum); }
+    if (!rows.length) g.appendChild(empty(S.payFilter === 'overdue' ? 'لا توجد دفعات متأخرة' : 'لا توجد دفعات هنا', S.payFilter === 'open' ? 'تظهر هنا الدفعات المستحقة خلال 35 يوم.' : ''));
+    rows.forEach(function (p) {
+      var c = el('div', 'card' + (p.overdue ? ' alert' : '') + (p.status === 'paid' ? ' dim' : ''));
+      var top = el('div', 'top'), amt = el('div', 'amount'); add(amt, el('span', 'num', sar(p.amount)), document.createTextNode(' '), el('small', null, 'ريال'));
+      add(top, el('div', 'name', p.tenant_name), amt);
+      var meta = el('div', 'meta');
+      add(meta, tag('الدفعة ' + p.seq + ' من ' + p.months), tag('الاستحقاق: ' + day(p.due_date), p.overdue ? 'bad' : ''),
+        p.status === 'paid' ? tag('مدفوعة ' + day(p.paid_at) + (p.method ? '، ' + (METHOD[p.method] || p.method) : ''), 'ok') : p.overdue ? tag('متأخرة', 'bad') : null,
+        p.note ? tag(p.note) : null);
+      add(c, top, el('div', 'line', p.unit), meta);
+      var act = el('div', 'act');
+      if (p.status === 'due') {
+        var remind = el('a', 'wa', 'تذكير واتساب'); remind.target = '_blank'; remind.rel = 'noopener';
+        remind.href = 'https://wa.me/' + intl(p.tenant_phone) + '?text=' + encodeURIComponent('مرحباً ' + p.tenant_name + '، نذكّرك بدفعة الإيجار لوحدة «' + p.unit + '» بمبلغ ' + sar(p.amount) + ' ريال، وتاريخ استحقاقها ' + day(p.due_date) + '. شكراً لك، شهري ستاي.');
+        add(act, btn('تسجيل الدفع', 'prime', function () { payForm(p); }), remind);
+      } else {
+        add(act, btn('تراجع عن التسجيل', 'soft', function () {
+          if (!window.confirm('إرجاع الدفعة إلى غير مدفوعة؟')) return;
+          api('/api/admin/payments/' + p.id, { status: 'due' }).then(function (r) { if (r.ok) { toast('تم التراجع'); loadAll(); } });
+        }));
+      }
+      c.appendChild(act); g.appendChild(c);
+    });
+    v.appendChild(g);
+  }
+
+  /* ───── الصيانة ───── */
+  function mntForm(m) {
+    if (!S.units.length) { toast('أضف وحدة أولاً'); return; }
+    sheet(m ? 'تحديث البلاغ' : 'بلاغ صيانة جديد', function (box) {
+      if (m) {
+        form(box, [
+          { k: 'status', label: 'الحالة', type: 'select', value: m.status, options: [['open', 'مفتوح'], ['progress', 'قيد التنفيذ'], ['done', 'منجز']] },
+          { k: 'cost', label: 'التكلفة (ريال)', type: 'number', value: m.cost == null ? '' : m.cost },
+          { k: 'details', label: 'التفاصيل', type: 'area', value: m.details },
+        ], 'حفظ', function (v) { return api('/api/admin/maintenance/' + m.id, v).then(saved('تم التحديث', loadAll)); });
+      } else {
+        form(box, [
+          { k: 'listing_id', label: 'الوحدة', type: 'select', options: S.units.map(function (u) { return [u.id, u.title]; }) },
+          { k: 'title', label: 'عنوان البلاغ', required: true, hint: 'مثال: تسريب في المطبخ' },
+          { k: 'priority', label: 'الأولوية', type: 'select', value: 'normal', options: [['high', 'عاجل'], ['normal', 'عادي'], ['low', 'منخفض']] },
+          { k: 'details', label: 'التفاصيل', type: 'area' },
+        ], 'إضافة البلاغ', function (v) { return api('/api/admin/maintenance', v).then(saved('تم إضافة البلاغ', loadAll)); });
+      }
+    });
+  }
+  function viewMaintenance(v) {
+    v.appendChild(head('الصيانة', '', '+ بلاغ', function () { mntForm(null); }));
+    v.appendChild(chips([['open', 'المفتوحة'], ['done', 'المنجزة']], S.mntFilter, function (k) { S.mntFilter = k; render(); }));
+    var rows = S.maintenance.filter(function (m) { return S.mntFilter === 'done' ? m.status === 'done' : m.status !== 'done'; }), g = el('div', 'grid');
+    if (!rows.length) g.appendChild(empty(S.mntFilter === 'done' ? 'لا توجد بلاغات منجزة' : 'لا توجد بلاغات مفتوحة', ''));
+    rows.forEach(function (m) {
+      var pr = PRIO[m.priority] || ['', ''], c = el('div', 'card' + (m.priority === 'high' && m.status !== 'done' ? ' alert' : '') + (m.status === 'done' ? ' dim' : ''));
+      var top = el('div', 'top'); add(top, el('div', 'name', m.title), el('div', 'when', stamp(m.created_at)));
+      var meta = el('div', 'meta');
+      add(meta, tag(pr[0], pr[1]), tag(m.status === 'open' ? 'مفتوح' : m.status === 'progress' ? 'قيد التنفيذ' : 'منجز', m.status === 'done' ? 'ok' : m.status === 'progress' ? 'warn' : ''),
+        m.cost != null ? tag('التكلفة ' + sar(m.cost) + ' ريال') : null);
+      add(c, top, el('div', 'line', m.unit), meta, m.details ? el('div', 'hint', m.details) : null);
+      var act = el('div', 'act');
+      add(act, btn('تحديث', 'soft', function () { mntForm(m); }),
+        m.status !== 'done' ? btn('تم الإنجاز', 'prime', function () { mntForm({ id: m.id, status: 'done', cost: m.cost, details: m.details }); }) : null);
+      c.appendChild(act); g.appendChild(c);
+    });
+    v.appendChild(g);
+  }
+
+  /* ───── البداية ───── */
+  $('login').addEventListener('submit', function (e) {
+    e.preventDefault(); $('err').textContent = ''; $('enter').disabled = true;
+    api('/api/admin/login', { password: $('pw').value }).then(function (r) {
+      $('enter').disabled = false;
+      if (!r.ok) { $('err').textContent = (r.body && r.body.error) || 'تعذر الدخول'; return; }
+      $('pw').value = ''; S.tab = 'home'; loadAll();
+    }).catch(function () { $('enter').disabled = false; $('err').textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
+  });
+  $('out').onclick = function () { api('/api/admin/logout', {}).then(function () { show(false); }); };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('board').classList.contains('hidden') && !$('layer').firstChild) loadAll(); });
+  loadAll();
+})();

@@ -116,6 +116,56 @@ create table if not exists settings (
   updated_at timestamptz default now()
 );
 alter table leads add column if not exists status text default 'new' check (status in ('new','contacted','closed'));
+alter table listings add column if not exists owner_name text;
+alter table listings add column if not exists owner_phone text;
+alter table listings add column if not exists notes text;
+create table if not exists media (
+  id bigint generated always as identity primary key,
+  listing_id bigint references listings(id) on delete cascade,
+  mime text not null,
+  data bytea not null,
+  created_at timestamptz default now()
+);
+create table if not exists contracts (
+  id bigint generated always as identity primary key,
+  listing_id bigint not null references listings(id) on delete restrict,
+  inquiry_id bigint references unit_inquiries(id) on delete set null,
+  tenant_name text not null,
+  tenant_phone text not null,
+  start_date date not null,
+  months smallint not null check (months between 1 and 12),
+  end_date date not null,
+  monthly_rent numeric(9,2) not null,
+  deposit numeric(9,2) default 0,
+  ejar_number text,
+  status text not null default 'active' check (status in ('active','ended','cancelled')),
+  notes text,
+  created_at timestamptz default now()
+);
+create index if not exists contracts_listing_idx on contracts (listing_id, status);
+create table if not exists payments (
+  id bigint generated always as identity primary key,
+  contract_id bigint not null references contracts(id) on delete cascade,
+  seq smallint not null,
+  due_date date not null,
+  amount numeric(9,2) not null,
+  status text not null default 'due' check (status in ('due','paid')),
+  paid_at date,
+  method text,
+  note text
+);
+create index if not exists payments_due_idx on payments (status, due_date);
+create table if not exists maintenance (
+  id bigint generated always as identity primary key,
+  listing_id bigint not null references listings(id) on delete cascade,
+  title text not null,
+  details text,
+  priority text not null default 'normal' check (priority in ('low','normal','high')),
+  status text not null default 'open' check (status in ('open','progress','done')),
+  cost numeric(9,2),
+  created_at timestamptz default now(),
+  closed_at timestamptz
+);
 insert into cities (name_ar, is_active) values ('جدة', true) on conflict (name_ar) do nothing;
 insert into districts (city_id, name_ar)
   select c.id, v.n from cities c,
