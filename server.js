@@ -539,7 +539,13 @@ async function api(req, res, pathname) {
   const one = /^\/api\/listings\/(\d{1,9})$/.exec(pathname);
   if (one && req.method === 'GET') {
     const r = await pool.query(`select ${PUBLIC_COLS} ${PUBLIC_FROM} and l.id = $1`, [Number(one[1])]);
-    return r.rowCount ? json(res, 200, r.rows[0]) : json(res, 404, { error: 'الإعلان غير متاح' });
+    if (r.rowCount) return json(res, 200, r.rows[0]);
+    /* معاينة الإدارة: المسودات تظهر لصاحب جلسة الإدارة فقط، مع علامة preview */
+    if (await currentUser(req)) {
+      const d = await pool.query(`select ${PUBLIC_COLS}, l.status ${PUBLIC_FROM.split('where')[0]} where l.id = $1`, [Number(one[1])]);
+      if (d.rowCount) { res.setHeader('Cache-Control', 'no-store'); return json(res, 200, { ...d.rows[0], preview: true }); }
+    }
+    return json(res, 404, { error: 'الإعلان غير متاح' });
   }
 
   if (req.method !== 'POST') return json(res, 405, { error: 'طريقة غير مدعومة' });

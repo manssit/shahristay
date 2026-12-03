@@ -69,6 +69,7 @@ dl>:nth-last-child(-n+2){border-bottom:none}
 }
 @media(min-width:861px){.reel{aspect-ratio:auto;height:440px}.sk{aspect-ratio:auto;height:440px}}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}.reel{scroll-behavior:auto}}
+.pvbar{background:#fff4d6;border:1px solid #f0d58a;color:#6b4e00;border-radius:14px;padding:10px 14px;font-size:13.5px;font-weight:600;margin:0 0 12px}
 .uvid{width:100%;max-height:70vh;border-radius:16px;background:#000;display:block}.mapbtn{display:inline-flex;margin-top:10px}
 </style>
 </head>
@@ -119,7 +120,7 @@ dl>:nth-last-child(-n+2){border-bottom:none}
   var id=(/\/unit\/(\d+)/.exec(location.pathname)||[])[1]||new URLSearchParams(location.search).get('id');
   function fail(title,text){page.textContent='';var s=el('div','state');add(s,el('b',null,title),document.createTextNode(text));var a=el('a','btn btn-dark','تصفح كل الوحدات');a.href='/app';a.style.marginTop='16px';add(s,el('br'),a);page.appendChild(s);}
   if(!id){fail('الإعلان غير محدد','');return;}
-  fetch('/api/listings/'+id,{headers:{Accept:'application/json'}}).then(function(r){if(r.status===404)throw 404;if(!r.ok)throw 0;return r.json();})
+  fetch('/api/listings/'+id,{headers:{Accept:'application/json'},credentials:'same-origin'}).then(function(r){if(r.status===404)throw 404;if(!r.ok)throw 0;return r.json();})
     .then(draw).catch(function(e){e===404?fail('هذا الإعلان غير متاح حاليًا','قد يكون الإعلان موقوفًا أو تم تأجير الوحدة. '):fail('تعذر تحميل الإعلان','تأكد من اتصالك وحدّث الصفحة. ');});
 
   function draw(u){
@@ -127,6 +128,7 @@ dl>:nth-last-child(-n+2){border-bottom:none}
     document.title=u.title+' | شهري ستاي';
     page.textContent='';
     var back=el('a','back','كل الوحدات ›');back.href='/app';page.appendChild(back);
+    if(u.preview){var pv0=el('div','pvbar','معاينة للإدارة فقط. هذا الإعلان غير منشور ولا يراه الزوار'+(u.monthly_price>0?'.':'، والسعر لم يُدخل بعد.'));page.appendChild(pv0);}
 
     /* المعرض */
     var gal=el('div','gal'),reel=el('div','reel');

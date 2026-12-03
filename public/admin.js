@@ -355,7 +355,7 @@
       add(body, licenceBlock(u));
       add(act, btn('تعديل', 'soft', function () { unitForm(u); }), btn(u.cover_url ? 'تغيير الصورة' : 'إضافة صورة', 'soft', function () { pickPhoto(u); }),
         u.status !== 'rented' && !u.advertiser ? btn('عقد جديد', 'prime', function () { contractForm(null, u); }) : null,
-        u.advertiser ? btn('معاينة', 'soft', function () { previewUnit(u); }) : null,
+        u.advertiser ? btn('معاينة', 'soft', function () { previewUnit(u); }) : btn('عرض كما يراه العميل', 'soft', function () { window.open('/unit/' + u.id, '_blank'); }),
         u.advertiser && u.status !== 'rejected' && u.status !== 'rented' ? btn('رفض', 'danger', function () { rejectUnit(u); }) : null);
       add(body, act); add(c, pic, body); g.appendChild(c);
     });
