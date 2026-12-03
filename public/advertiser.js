@@ -117,17 +117,19 @@
     add(ok, okBox, okText);
     var go = el('button', 'btn btn-main block', 'إنشاء الحساب'), err = el('div', 'err'); go.type = 'submit'; err.setAttribute('role', 'alert');
     add(f, capWrap, field('الاسم الكامل', name, 'كما في الهوية أو السجل التجاري.'), field('رقم الجوال', ph, 'تدخل به لحسابك، ونتواصل معك عليه.'), falField,
-      field('البريد الإلكتروني (اختياري)', em), field('كلمة المرور', pw, '10 أحرف على الأقل.'), ok, go, err);
+      field('البريد الإلكتروني', em, 'نرسل عليه إشعارات حسابك وإعلاناتك.'), field('كلمة المرور', pw, '10 أحرف على الأقل.'), ok, go, err);
     set('owner');
     f.addEventListener('submit', function (e) {
       e.preventDefault(); err.textContent = '';
       if (name.value.trim().length < 3) { err.textContent = 'اكتب اسمك الكامل'; name.focus(); return; }
       if (!vph(ph.value)) { err.textContent = 'اكتب رقم جوال صحيح يبدأ بـ05'; ph.focus(); return; }
+      if (!em.value.trim()) { err.textContent = 'اكتب بريدك الإلكتروني'; em.focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em.value.trim())) { err.textContent = 'البريد الإلكتروني غير صحيح'; em.focus(); return; }
       if (cap === 'broker' && !/^\d{6,15}$/.test(fal.value)) { err.textContent = 'اكتب رقم رخصة فال (أرقام فقط)'; fal.focus(); return; }
       if (pw.value.length < 10) { err.textContent = 'كلمة المرور 10 أحرف على الأقل'; pw.focus(); return; }
       if (!okBox.checked) { err.textContent = 'الموافقة على الشروط وسياسة الخصوصية مطلوبة'; return; }
       go.disabled = true;
-      api('/api/adv/register', { name: name.value.trim(), phone: ph.value, email: em.value.trim() || null, capacity: cap, fal_license: fal.value || null, password: pw.value, accept: true }).then(function (r) {
+      api('/api/adv/register', { name: name.value.trim(), phone: ph.value, email: em.value.trim(), capacity: cap, fal_license: fal.value || null, password: pw.value, accept: true }).then(function (r) {
         go.disabled = false; if (!r.ok) { err.textContent = msg(r, 'تعذر إنشاء الحساب'); return; }
         S.me = r.body.me; toast('تم إنشاء حسابك'); loadBoard();
       }).catch(function () { go.disabled = false; err.textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
@@ -445,7 +447,7 @@
       add(f, field('كلمة المرور الحالية', cur, 'اتركها فارغة إذا لا تريد تغيير كلمة المرور.'), field('كلمة المرور الجديدة', nw, '10 أحرف على الأقل.'), go, err);
       f.addEventListener('submit', function (e) {
         e.preventDefault(); err.textContent = ''; go.disabled = true;
-        var v = { name: name.value.trim(), email: em.value.trim() || null }; if (nw.value) { v.current_password = cur.value; v.new_password = nw.value; }
+        var v = { name: name.value.trim(), email: em.value.trim() }; if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) { go.disabled = false; err.textContent = v.email ? 'البريد الإلكتروني غير صحيح' : 'اكتب بريدك الإلكتروني'; return; } if (nw.value) { v.current_password = cur.value; v.new_password = nw.value; }
         api('/api/adv/me', v).then(function (r) {
           go.disabled = false; if (!r.ok) { err.textContent = msg(r, 'تعذر الحفظ'); return; }
           me.name = v.name || me.name; me.email = v.email; closeSheet(); toast(nw.value ? 'تم تغيير كلمة المرور' : 'تم الحفظ'); viewBoard();
