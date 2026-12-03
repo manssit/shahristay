@@ -109,8 +109,9 @@ dl>:nth-last-child(-n+2){border-bottom:none}
   function months(n){return n===1?'شهر':n===2?'شهران':n<=10?n+' أشهر':n===12?'سنة (12 شهرًا)':n+' شهرًا';}
   function vph(v){return /^05\d{8}$/.test(v)||/^\+?9665\d{8}$/.test(v);}
   function toast(m){var t=el('div','toast',m);t.setAttribute('role','status');document.body.appendChild(t);setTimeout(function(){t.remove();},2800);}
-  function phoneInput(input,hint,onState){input.addEventListener('input',function(){var s=input.value.replace(/[^\d+]/g,'');if(s.indexOf('+')>0)s=s.replace(/\+/g,'');input.value=s.slice(0,s.charAt(0)==='+'?13:12);
-    var v=vph(input.value);if(hint){hint.textContent=v?'رقم صحيح':'10 خانات تبدأ بـ05';hint.className='hint'+(v?' ok':'');}if(onState)onState(v);});}
+  var phNorm=function(v){var d=String(v).replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);}).replace(/[۰-۹]/g,function(c){return "۰۱۲۳۴۵۶۷۸۹".indexOf(c);}).replace(/\D/g,"");if(d.indexOf("00966")===0)d="0"+d.slice(5);else if(d.indexOf("966")===0)d="0"+d.slice(3);else if(d.charAt(0)==="5")d="0"+d;return d.slice(0,10);},phState=function(d){if(/^05\d{8}$/.test(d))return ["رقم صحيح","ok"];if(d&&"05".slice(0,d.length)!==d.slice(0,2))return ["رقم الجوال يبدأ بـ05","err"];if(d)return ["باقي "+(10-d.length)+" من 10 أرقام",""];return ["10 أرقام تبدأ بـ05",""];};
+  function phoneInput(input,hint,onState){input.inputMode="numeric";input.maxLength=16;input.addEventListener("input",function(){var d=phNorm(input.value);if(input.value!==d)input.value=d;var st=phState(d);
+    if(hint){hint.textContent=st[0];hint.className="hint"+(st[1]==="ok"?" ok":st[1]==="err"?" no":"");}if(onState)onState(st[1]==="ok");});}
   function field(label,input,hintText){var w=el('div','f'),l=el('label',null,label);l.htmlFor=input.id;add(w,l,input);var h=null;if(hintText!=null){h=el('div','hint',hintText);w.appendChild(h);}w.hint=h;return w;}
 
   var id=(/\/unit\/(\d+)/.exec(location.pathname)||[])[1]||new URLSearchParams(location.search).get('id');
@@ -193,7 +194,7 @@ dl>:nth-last-child(-n+2){border-bottom:none}
     var mo=el('select','in');mo.id='qMonths';var lo=u.min_months||1,hi=u.max_months||12;
     for(var m=lo;m<=hi;m++){var o=el('option',null,months(m));o.value=m;mo.appendChild(o);}
     mo.value=String(Math.min(hi,Math.max(lo,3)));
-    var fp=field('رقم الجوال',ph,'10 خانات تبدأ بـ05');
+    var fp=field('رقم الجوال',ph,'10 أرقام تبدأ بـ05');
     var go=el('button','btn btn-main block','أرسل طلب الاستئجار');go.type='button';go.disabled=true;
     var row=el('div','row2');add(row,field('تاريخ السكن',date),field('المدة',mo));
     var err=el('div','err');err.setAttribute('role','alert');

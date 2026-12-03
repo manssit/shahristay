@@ -29,6 +29,16 @@
 .pick button small{display:block;font-weight:500;font-size:11.5px}
 .pick button[aria-pressed=true]{border-color:var(--teal);background:var(--goodbg);color:var(--good)}
 
+.f.bad .in{border-color:var(--bad);background:#FFFBFA}
+.f.good .in{border-color:var(--teal);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5l4 4 8-9' fill='none' stroke='%230B8D77' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:12px 50%;padding-inline-end:38px}
+html[dir=ltr] .f.good .in,.f.good .in.ltr{background-position:calc(100% - 12px) 50%}
+.f.good .in.ltr{padding-inline-end:13px;padding-right:38px}
+.hint.no{color:var(--bad);font-weight:600}
+.hint .fix{border:none;background:none;color:#0B7A66;font-weight:700;text-decoration:underline;padding:0 2px}
+.pw{position:relative}
+.pw .in{padding-left:13px;padding-right:74px}
+.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:var(--paper);border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:700;color:var(--navy)}
+.f.good .pw .in{background-image:none}
 /* اللوحة */
 .hero2{background:var(--navy);color:#fff;padding:22px 0 60px}
 .hero2 .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}

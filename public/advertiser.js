@@ -81,16 +81,115 @@
     add(cols, left, card); add(wrap, cols); add(sec, wrap); root.appendChild(sec);
     draw(mode || 'login');
   }
+  /* ───── التحقق من الحقول أثناء الكتابة ─────
+   * الخطأ يظهر تحت الحقل نفسه بعد مغادرته أو عند الإرسال، لا مع أول حرف.
+   * أثناء الكتابة يظهر تلميح محايد (كم باقي)، وعلامة صحيحة عند اكتمال القيمة.
+   */
+  var MAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+  var MAIL_FIX = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.cm': 'gmail.com',
+    'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmail.co': 'hotmail.com',
+    'outlok.com': 'outlook.com', 'outloo.com': 'outlook.com', 'outlook.con': 'outlook.com', 'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'iclod.com': 'icloud.com', 'icloud.con': 'icloud.com' };
+  function digitsRule(len, start, empty, what) {
+    return function (v) {
+      if (!v) return { msg: empty };
+      if (start && v.slice(0, start.length) !== start.slice(0, v.length)) return { msg: what + ' يبدأ بـ' + start, now: true };
+      if (v.length < len) return { msg: what + ' ' + len + ' أرقام، كتبت ' + v.length, soft: 'باقي ' + (len - v.length) + ' من ' + len + ' أرقام' };
+      return { ok: true };
+    };
+  }
+  var RULES = {
+    phone: digitsRule(10, '05', 'اكتب رقم الجوال', 'رقم الجوال'),
+    fal: digitsRule(10, '', 'اكتب رقم رخصة فال', 'رقم رخصة فال'),
+    name: function (v) {
+      v = v.trim();
+      if (!v) return { msg: 'اكتب اسمك الكامل' };
+      if (/[0-9٠-٩]/.test(v)) return { msg: 'الاسم بدون أرقام', now: true };
+      if (v.split(/\s+/).filter(function (w) { return w.length > 1; }).length < 2) return { msg: 'اكتب الاسم الأول واسم العائلة' };
+      return { ok: true };
+    },
+    email: function (v) {
+      v = v.trim();
+      if (!v) return { msg: 'اكتب بريدك الإلكتروني' };
+      if (/[؀-ۿ]/.test(v)) return { msg: 'البريد يكتب بأحرف إنجليزية', now: true };
+      if (/\s/.test(v)) return { msg: 'البريد بدون مسافات', now: true };
+      if (v.indexOf('@') < 0) return { msg: 'البريد ينقصه @، مثال: name@example.com' };
+      if (!MAIL.test(v)) return { msg: 'صيغة البريد غير صحيحة، مثال: name@example.com' };
+      var dom = v.split('@')[1].toLowerCase();
+      if (MAIL_FIX[dom]) return { ok: true, fix: v.split('@')[0] + '@' + MAIL_FIX[dom] };
+      return { ok: true };
+    },
+    password: function (v) {
+      if (!v) return { msg: 'اكتب كلمة المرور' };
+      if (v.length < 10) return { msg: 'كلمة المرور 10 أحرف على الأقل، كتبت ' + v.length, soft: 'باقي ' + (10 - v.length) + ' من 10 أحرف' };
+      return { ok: true };
+    },
+    required: function (v) { return v ? { ok: true } : { msg: 'هذا الحقل مطلوب' }; }
+  };
+  /* يحوّل ما يكتبه المستخدم إلى أرقام إنجليزية فقط، ويقبل لصق الرقم بصيغة 966+ */
+  function digitsOnly(i, len, phone) {
+    i.inputMode = 'numeric'; i.maxLength = len + 6; i.classList.add('ltr');
+    i.addEventListener('input', function () {
+      var d = toLatin(i.value).replace(/\D/g, '');
+      if (phone) { if (d.indexOf('00966') === 0) d = '0' + d.slice(5); else if (d.indexOf('966') === 0) d = '0' + d.slice(3); else if (d.charAt(0) === '5') d = '0' + d; }
+      d = d.slice(0, len); if (i.value !== d) i.value = d;
+    });
+  }
+  function vfield(label, inp, hint, rule, opts) {
+    opts = opts || {};
+    var w = field(label, inp), note = el('div', 'hint', hint || ''), touched = false, base = hint || '';
+    note.id = inp.id + '_n'; inp.setAttribute('aria-describedby', note.id); w.appendChild(note);
+    if (opts.required !== false) inp.setAttribute('aria-required', 'true');
+    function paint(r, show) {
+      var bad = !r.ok && (show || r.now);
+      w.classList.toggle('bad', bad); w.classList.toggle('good', !!r.ok);
+      inp.setAttribute('aria-invalid', String(bad));
+      note.textContent = ''; note.className = 'hint' + (bad ? ' no' : '');
+      if (bad) { note.setAttribute('role', 'alert'); note.textContent = r.msg; return; }
+      note.removeAttribute('role');
+      if (r.fix) {
+        note.appendChild(document.createTextNode('هل تقصد '));
+        var fx = btn(r.fix, 'fix', function () { inp.value = r.fix; run(true); }); fx.setAttribute('dir', 'ltr'); note.appendChild(fx);
+        note.appendChild(document.createTextNode('؟')); return;
+      }
+      note.textContent = r.ok ? (opts.okText || '') : (inp.value && r.soft ? r.soft : base);
+    }
+    function run(show) { var r = rule(inp.value); paint(r, show); return !!r.ok; }
+    inp.addEventListener('input', function () { run(touched); });
+    inp.addEventListener('blur', function () {
+      if (opts.trim) inp.value = inp.value.trim();
+      if (opts.lower) inp.value = inp.value.toLowerCase();
+      if (inp.value || touched) { touched = true; run(true); }
+    });
+    w.check = function () { touched = true; return run(true); };
+    w.input = inp;
+    if (inp.value) run(false);
+    return w;
+  }
+  function passField(label, inp, hint, rule) {
+    var w = vfield(label, inp, hint, rule), box = el('div', 'pw'), eye = btn('إظهار', 'eye', function () {
+      var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; eye.textContent = show ? 'إخفاء' : 'إظهار'; eye.setAttribute('aria-pressed', String(show)); inp.focus();
+    });
+    eye.setAttribute('aria-pressed', 'false'); w.insertBefore(box, inp); add(box, inp, eye); return w;
+  }
+  /* يتحقق من كل الحقول ويضع المؤشر على أول حقل فيه خطأ */
+  function checkAll(fields) {
+    var first = null;
+    fields.forEach(function (f) { if (!f.classList.contains('hidden') && !f.check() && !first) first = f; });
+    if (first) { first.input.focus(); if (first.scrollIntoView) first.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    return !first;
+  }
+
   function loginForm(box) {
-    var f = el('form'), ph = input('tel'), pw = input('password', '', { ltr: true, auto: 'current-password' }), go = el('button', 'btn btn-main block', 'دخول'), err = el('div', 'err');
-    ph.autocomplete = 'username'; go.type = 'submit'; err.setAttribute('role', 'alert');
-    add(f, field('رقم الجوال', ph), field('كلمة المرور', pw), go, err);
+    var f = el('form'), ph = input('text'), pw = input('password', '', { ltr: true, auto: 'current-password' }), go = el('button', 'btn btn-main block', 'دخول'), err = el('div', 'err');
+    f.noValidate = true; ph.autocomplete = 'username'; ph.placeholder = '05XXXXXXXX'; digitsOnly(ph, 10, true); go.type = 'submit'; err.setAttribute('role', 'alert');
+    var fPh = vfield('رقم الجوال', ph, '10 أرقام تبدأ بـ05', RULES.phone), fPw = passField('كلمة المرور', pw, '', RULES.required);
+    add(f, fPh, fPw, go, err);
     var help = el('p', 'hint'); help.style.textAlign = 'center';
     help.appendChild(document.createTextNode('نسيت كلمة المرور؟ ')); var wa = el('a', null, 'راسلنا واتساب'); wa.href = 'https://wa.me/966504627929'; wa.target = '_blank'; wa.rel = 'noopener'; wa.style.cssText = 'color:#0B7A66;font-weight:700'; help.appendChild(wa);
     f.appendChild(help);
     f.addEventListener('submit', function (e) {
       e.preventDefault(); err.textContent = '';
-      if (!vph(ph.value)) { err.textContent = 'اكتب رقم جوال صحيح يبدأ بـ05'; return; }
+      if (!checkAll([fPh, fPw])) return;
       go.disabled = true;
       api('/api/adv/login', { phone: ph.value, password: pw.value }).then(function (r) {
         go.disabled = false; if (!r.ok) { err.textContent = msg(r, 'تعذر الدخول'); return; }
@@ -100,39 +199,41 @@
     box.appendChild(f);
   }
   function registerForm(box) {
-    var f = el('form'), cap = 'owner';
-    var name = input('text', '', { auto: 'name', max: 80 }), ph = input('tel'), em = input('email', '', { ltr: true, auto: 'email' });
-    var fal = input('number', '', { max: 15 }), pw = input('password', '', { ltr: true, auto: 'new-password' });
-    var pick = el('div', 'pick'), falField = field('رقم رخصة فال للوساطة والتسويق العقاري', fal, 'الرخصة الصادرة لك من الهيئة العامة للعقار. تظهر في إعلاناتك.');
-    var bO = btn(null, null, function () { set('owner'); }), bB = btn(null, null, function () { set('broker'); });
+    var f = el('form'), cap = 'owner'; f.noValidate = true;
+    var name = input('text', '', { auto: 'name', max: 80 }), ph = input('text'), em = input('email', '', { ltr: true, auto: 'email', placeholder: 'name@example.com' });
+    var fal = input('text'), pw = input('password', '', { ltr: true, auto: 'new-password' });
+    ph.autocomplete = 'tel'; ph.placeholder = '05XXXXXXXX'; digitsOnly(ph, 10, true); digitsOnly(fal, 10, false); em.inputMode = 'email'; em.autocapitalize = 'off'; em.spellcheck = false;
+    var fName = vfield('الاسم الكامل', name, 'كما في الهوية أو السجل التجاري.', RULES.name, { trim: true });
+    var fPh = vfield('رقم الجوال', ph, '10 أرقام تبدأ بـ05. تدخل به لحسابك.', RULES.phone);
+    var fFal = vfield('رقم رخصة فال للوساطة والتسويق العقاري', fal, '10 أرقام كما في الرخصة. تظهر في إعلاناتك.', RULES.fal);
+    var fEm = vfield('البريد الإلكتروني', em, 'نرسل عليه إشعارات حسابك وإعلاناتك.', RULES.email, { trim: true, lower: true });
+    var fPw = passField('كلمة المرور', pw, '10 أحرف على الأقل.', RULES.password);
+    var pick = el('div', 'pick'), bO = btn(null, null, function () { set('owner'); }), bB = btn(null, null, function () { set('broker'); });
     add(bO, document.createTextNode('مالك'), el('small', null, 'أعلن عن وحدتي'));
     add(bB, document.createTextNode('وسيط عقاري'), el('small', null, 'مرخص برخصة فال'));
     add(pick, bO, bB);
-    function set(c) { cap = c; bO.setAttribute('aria-pressed', String(c === 'owner')); bB.setAttribute('aria-pressed', String(c === 'broker')); falField.classList.toggle('hidden', c !== 'broker'); }
+    function set(c) { cap = c; bO.setAttribute('aria-pressed', String(c === 'owner')); bB.setAttribute('aria-pressed', String(c === 'broker')); fFal.classList.toggle('hidden', c !== 'broker'); }
     var capWrap = el('div', 'f'); add(capWrap, el('label', null, 'صفتك'), pick);
     var ok = el('label', 'check'), okBox = el('input'); okBox.type = 'checkbox';
     var okText = el('span'); okText.appendChild(document.createTextNode('أوافق على '));
     var t1 = el('a', null, 'الشروط والأحكام'); t1.href = '/terms'; t1.target = '_blank'; var t2 = el('a', null, 'سياسة الخصوصية'); t2.href = '/privacy'; t2.target = '_blank';
     add(okText, t1, document.createTextNode(' و'), t2, document.createTextNode('، وأقر بصحة بياناتي وبأن إعلاناتي مرخصة من الهيئة العامة للعقار.'));
     add(ok, okBox, okText);
+    var okErr = el('div', 'hint no'); okErr.setAttribute('role', 'alert'); okErr.style.margin = '-8px 0 12px';
+    okBox.addEventListener('change', function () { if (okBox.checked) okErr.textContent = ''; });
     var go = el('button', 'btn btn-main block', 'إنشاء الحساب'), err = el('div', 'err'); go.type = 'submit'; err.setAttribute('role', 'alert');
-    add(f, capWrap, field('الاسم الكامل', name, 'كما في الهوية أو السجل التجاري.'), field('رقم الجوال', ph, 'تدخل به لحسابك، ونتواصل معك عليه.'), falField,
-      field('البريد الإلكتروني', em, 'نرسل عليه إشعارات حسابك وإعلاناتك.'), field('كلمة المرور', pw, '10 أحرف على الأقل.'), ok, go, err);
+    add(f, capWrap, fName, fPh, fFal, fEm, fPw, ok, okErr, go, err);
     set('owner');
     f.addEventListener('submit', function (e) {
       e.preventDefault(); err.textContent = '';
-      if (name.value.trim().length < 3) { err.textContent = 'اكتب اسمك الكامل'; name.focus(); return; }
-      if (!vph(ph.value)) { err.textContent = 'اكتب رقم جوال صحيح يبدأ بـ05'; ph.focus(); return; }
-      if (!em.value.trim()) { err.textContent = 'اكتب بريدك الإلكتروني'; em.focus(); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em.value.trim())) { err.textContent = 'البريد الإلكتروني غير صحيح'; em.focus(); return; }
-      if (cap === 'broker' && !/^\d{6,15}$/.test(fal.value)) { err.textContent = 'اكتب رقم رخصة فال (أرقام فقط)'; fal.focus(); return; }
-      if (pw.value.length < 10) { err.textContent = 'كلمة المرور 10 أحرف على الأقل'; pw.focus(); return; }
-      if (!okBox.checked) { err.textContent = 'الموافقة على الشروط وسياسة الخصوصية مطلوبة'; return; }
-      go.disabled = true;
-      api('/api/adv/register', { name: name.value.trim(), phone: ph.value, email: em.value.trim(), capacity: cap, fal_license: fal.value || null, password: pw.value, accept: true }).then(function (r) {
-        go.disabled = false; if (!r.ok) { err.textContent = msg(r, 'تعذر إنشاء الحساب'); return; }
+      var good = checkAll([fName, fPh, fFal, fEm, fPw]);
+      if (!okBox.checked) { okErr.textContent = 'الموافقة على الشروط وسياسة الخصوصية مطلوبة'; if (good) okBox.focus(); good = false; }
+      if (!good) return;
+      go.disabled = true; go.textContent = 'جاري إنشاء الحساب';
+      api('/api/adv/register', { name: name.value.trim(), phone: ph.value, email: em.value.trim(), capacity: cap, fal_license: cap === 'broker' ? fal.value : null, password: pw.value, accept: true }).then(function (r) {
+        go.disabled = false; go.textContent = 'إنشاء الحساب'; if (!r.ok) { err.textContent = msg(r, 'تعذر إنشاء الحساب'); return; }
         S.me = r.body.me; toast('تم إنشاء حسابك'); loadBoard();
-      }).catch(function () { go.disabled = false; err.textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
+      }).catch(function () { go.disabled = false; go.textContent = 'إنشاء الحساب'; err.textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
     });
     box.appendChild(f);
   }
@@ -440,14 +541,20 @@
       var who = el('div', 'urow'), info = el('div'), stTxt = me.status === 'approved' ? 'حساب معتمد' : me.status === 'pending' ? 'قيد المراجعة' : 'موقوف';
       add(info, el('b', null, me.capacity === 'broker' ? 'وسيط عقاري' : 'مالك'), el('span', 'num', me.phone));
       add(who, info, el('span', 'tag ' + (me.status === 'approved' ? 'ok' : me.status === 'pending' ? 'warn' : 'bad'), stTxt)); box.appendChild(who);
-      var f = el('form'), name = input('text', me.name, { max: 80 }), em = input('email', me.email, { ltr: true }), cur = input('password', '', { ltr: true, auto: 'current-password' }), nw = input('password', '', { ltr: true, auto: 'new-password' });
+      var f = el('form'), name = input('text', me.name, { max: 80 }), em = input('email', me.email, { ltr: true, placeholder: 'name@example.com' }), cur = input('password', '', { ltr: true, auto: 'current-password' }), nw = input('password', '', { ltr: true, auto: 'new-password' });
+      f.noValidate = true; em.autocapitalize = 'off'; em.spellcheck = false;
+      var fName = vfield('الاسم', name, '', RULES.name, { trim: true }), fEm = vfield('البريد الإلكتروني', em, '', RULES.email, { trim: true, lower: true });
+      var fNw = passField('كلمة المرور الجديدة', nw, '10 أحرف على الأقل.', function (v) { return v ? RULES.password(v) : { ok: true }; });
+      var fCur = passField('كلمة المرور الحالية', cur, 'اتركها فارغة إذا لا تريد تغيير كلمة المرور.', function (v) { return v || !nw.value ? { ok: true } : { msg: 'اكتب كلمة المرور الحالية لتغييرها' }; });
       var go = el('button', 'btn btn-main block', 'حفظ'), err = el('div', 'err'); go.type = 'submit'; err.setAttribute('role', 'alert');
-      add(f, field('الاسم', name), field('البريد الإلكتروني', em));
+      add(f, fName, fEm);
       if (me.capacity === 'broker') { var fl = input('text', me.fal_license, { ltr: true }); fl.disabled = true; f.appendChild(field('رقم رخصة فال', fl, 'لتعديل الرخصة تواصل مع إدارة المنصة.')); }
-      add(f, field('كلمة المرور الحالية', cur, 'اتركها فارغة إذا لا تريد تغيير كلمة المرور.'), field('كلمة المرور الجديدة', nw, '10 أحرف على الأقل.'), go, err);
+      add(f, fCur, fNw, go, err);
       f.addEventListener('submit', function (e) {
-        e.preventDefault(); err.textContent = ''; go.disabled = true;
-        var v = { name: name.value.trim(), email: em.value.trim() }; if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) { go.disabled = false; err.textContent = v.email ? 'البريد الإلكتروني غير صحيح' : 'اكتب بريدك الإلكتروني'; return; } if (nw.value) { v.current_password = cur.value; v.new_password = nw.value; }
+        e.preventDefault(); err.textContent = '';
+        if (!checkAll([fName, fEm, fCur, fNw])) return;
+        go.disabled = true;
+        var v = { name: name.value.trim(), email: em.value.trim() }; if (nw.value) { v.current_password = cur.value; v.new_password = nw.value; }
         api('/api/adv/me', v).then(function (r) {
           go.disabled = false; if (!r.ok) { err.textContent = msg(r, 'تعذر الحفظ'); return; }
           me.name = v.name || me.name; me.email = v.email; closeSheet(); toast(nw.value ? 'تم تغيير كلمة المرور' : 'تم الحفظ'); viewBoard();

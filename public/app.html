@@ -182,7 +182,7 @@ footer a{color:#5EC8B4}
     <h3>طلب استئجار</h3>
     <label for="qName">الاسم (اختياري)</label><input id="qName" placeholder="اسمك الكريم" autocomplete="name">
     <label for="qPhone">رقم الجوال</label><input id="qPhone" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05XXXXXXXX" autocomplete="tel">
-    <div class="hint" id="qHint">10 خانات تبدأ بـ05</div>
+    <div class="hint" id="qHint">10 أرقام تبدأ بـ05</div>
     <div class="row">
       <div><label for="qDate">تاريخ السكن</label><input id="qDate" type="date"></div>
       <div><label for="qMonths">المدة</label><select id="qMonths"><option value="1">شهر</option><option value="2">شهران</option><option value="3" selected>3 أشهر</option><option value="4">4 أشهر</option><option value="6">6 أشهر</option><option value="9">9 أشهر</option><option value="11">11 شهرًا</option><option value="12">سنة (12 شهر)</option></select></div>
@@ -283,8 +283,9 @@ footer a{color:#5EC8B4}
   shade.onclick=closeSheet;$("sX").onclick=closeSheet;
   document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
   function vph(v){return /^05\d{8}$/.test(v)||/^\+?9665\d{8}$/.test(v);}
-  qP.addEventListener("input",function(){var s=qP.value.replace(/[^\d+]/g,"");if(s.indexOf("+")>0)s=s.replace(/\+/g,"");qP.value=s.slice(0,s.charAt(0)==="+"?13:12);
-    var v=vph(qP.value);qGo.disabled=!v;qH.textContent=v?"رقم صحيح":"10 خانات تبدأ بـ05";qH.className="hint "+(v?"ok":(qP.value.length>3?"err":""));});
+  var phNorm=function(v){var d=String(v).replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);}).replace(/[۰-۹]/g,function(c){return "۰۱۲۳۴۵۶۷۸۹".indexOf(c);}).replace(/\D/g,"");if(d.indexOf("00966")===0)d="0"+d.slice(5);else if(d.indexOf("966")===0)d="0"+d.slice(3);else if(d.charAt(0)==="5")d="0"+d;return d.slice(0,10);},phState=function(d){if(/^05\d{8}$/.test(d))return ["رقم صحيح","ok"];if(d&&"05".slice(0,d.length)!==d.slice(0,2))return ["رقم الجوال يبدأ بـ05","err"];if(d)return ["باقي "+(10-d.length)+" من 10 أرقام",""];return ["10 أرقام تبدأ بـ05",""];};
+  qP.setAttribute("inputmode","numeric");qP.setAttribute("maxlength","16");
+  qP.addEventListener("input",function(){var d=phNorm(qP.value);if(qP.value!==d)qP.value=d;var st=phState(d);qGo.disabled=st[1]!=="ok";qH.textContent=st[0];qH.className="hint "+st[1];});
   qGo.onclick=function(){if(!cur||!vph(qP.value))return;qGo.disabled=true;qGo.textContent="جارٍ الإرسال...";
     rqRef="RQ-"+Date.now().toString().slice(-6);
     var viaWa=function(){$("sForm").style.display="none";$("sDone").style.display="block";$("rqRefBox").textContent=rqRef;

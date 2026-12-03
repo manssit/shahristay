@@ -161,6 +161,14 @@
     'حساب معتمد': 'Approved account', 'حفظ': 'Save', 'الاسم': 'Name', 'لتعديل الرخصة تواصل مع إدارة المنصة.': 'To change the licence, contact the platform team.', 'كلمة المرور الحالية': 'Current password', 'اتركها فارغة إذا لا تريد تغيير كلمة المرور.': 'Leave empty if you do not want to change your password.',
     'كلمة المرور الجديدة': 'New password', 'تم تغيير كلمة المرور': 'Password changed', 'تم الحفظ': 'Saved', 'تسجيل الخروج': 'Log out',
 
+    /* التحقق من الحقول */
+    '10 أرقام تبدأ بـ05': '10 digits starting with 05', 'رقم الجوال يبدأ بـ05': 'Mobile number must start with 05', 'اكتب رقم الجوال': 'Enter your mobile number', 'اكتب رقم رخصة فال': 'Enter your FAL licence number',
+    'الاسم بدون أرقام': 'The name cannot contain digits', 'اكتب الاسم الأول واسم العائلة': 'Enter your first and family name', 'البريد يكتب بأحرف إنجليزية': 'Email must use Latin letters', 'البريد بدون مسافات': 'Email cannot contain spaces',
+    'البريد ينقصه @، مثال: name@example.com': 'The email is missing @, e.g. name@example.com', 'صيغة البريد غير صحيحة، مثال: name@example.com': 'Invalid email format, e.g. name@example.com',
+    'اكتب كلمة المرور': 'Enter your password', 'هذا الحقل مطلوب': 'This field is required', 'هل تقصد': 'Did you mean', '؟': '?', 'إظهار': 'Show', 'إخفاء': 'Hide',
+    '10 أرقام تبدأ بـ05. تدخل به لحسابك.': '10 digits starting with 05. You log in with it.', '10 أرقام كما في الرخصة. تظهر في إعلاناتك.': '10 digits as on the licence. It appears on your ads.', 'جاري إنشاء الحساب': 'Creating account',
+    'اكتب كلمة المرور الحالية لتغييرها': 'Enter your current password to change it', 'رقم رخصة فال 10 أرقام': 'FAL licence number must be 10 digits', 'رقم الجوال 10 أرقام تبدأ بـ05': 'Mobile number must be 10 digits starting with 05',
+
     /* رسائل الخادم */
     'الخدمة غير متاحة مؤقتاً': 'Service temporarily unavailable', 'الإعلان غير متاح': 'Ad not available', 'محاولات كثيرة، حاول بعد قليل': 'Too many attempts. Try again shortly', 'محاولات كثيرة، حاول بعد ربع ساعة': 'Too many attempts. Try again in 15 minutes',
     'الوحدة غير محددة': 'No unit specified', 'المدة من شهر إلى 12 شهر': 'The term must be 1 to 12 months', 'غير موجود': 'Not found', 'طلب غير صالح': 'Invalid request', 'خطأ في الخادم': 'Server error',
@@ -223,6 +231,11 @@
     [/^صور حقيقية وحديثة للوحدة نفسها، حتى (\d+) صور\. أول صورة هي الغلاف\.$/, function (m) { return 'Real, recent photos of the unit itself, up to ' + m[1] + '. The first photo is the cover.'; }],
     [/^جاري رفع (\d+) صور$/, function (m) { return 'Uploading ' + m[1] + ' photos'; }],
     [/^الحد الأعلى (\d+) صور لكل إعلان$/, function (m) { return 'Maximum ' + m[1] + ' photos per ad'; }],
+    [/^رقم الجوال 10 أرقام، كتبت (\d+)$/, function (m) { return 'Mobile number must be 10 digits. You entered ' + m[1]; }],
+    [/^رقم رخصة فال 10 أرقام، كتبت (\d+)$/, function (m) { return 'FAL licence number must be 10 digits. You entered ' + m[1]; }],
+    [/^كلمة المرور 10 أحرف على الأقل، كتبت (\d+)$/, function (m) { return 'Password must be at least 10 characters. You entered ' + m[1]; }],
+    [/^باقي (\d+) من 10 أرقام$/, function (m) { return m[1] + ' of 10 digits left'; }],
+    [/^باقي (\d+) من 10 أحرف$/, function (m) { return m[1] + ' more characters needed'; }],
     [/^حسابك موقوف(?:: (.+))?\. تواصل معنا لمعالجة السبب\.$/, function (m) { return 'Your account is suspended' + (m[1] ? ': ' + m[1] : '') + '. Contact us to resolve it.'; }]
   ];
   var AR = /[؀-ۿ]/;

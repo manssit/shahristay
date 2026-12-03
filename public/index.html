@@ -312,7 +312,7 @@ footer a{color:#5EC8B4}
         <h3 id="fT"></h3>
         <label for="fName">الاسم (اختياري)</label><input id="fName" placeholder="اسمك الكريم" autocomplete="name">
         <label for="fPhone">رقم الجوال</label><input id="fPhone" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05XXXXXXXX" autocomplete="tel">
-        <div class="hint" id="fH">10 خانات تبدأ بـ05</div>
+        <div class="hint" id="fH">10 أرقام تبدأ بـ05</div>
         <button class="btn btn-main" id="fGo" disabled></button>
       </div>
       <div class="done" id="fD"><b id="dT"></b><p id="dM"></p></div>
@@ -430,8 +430,9 @@ footer a{color:#5EC8B4}
   sN.onclick=function(){setK("notify");};sO.onclick=function(){setK("owner");};setK("notify");
   var ph=document.getElementById("fPhone"),hn=document.getElementById("fH");
   function ok(v){return /^05\d{8}$/.test(v)||/^\+?9665\d{8}$/.test(v);}
-  ph.addEventListener("input",function(){var s=ph.value.replace(/[^\d+]/g,"");if(s.indexOf("+")>0)s=s.replace(/\+/g,"");ph.value=s.slice(0,s.charAt(0)==="+"?13:12);
-    var v=ok(ph.value);go.disabled=!v;hn.textContent=v?"رقم صحيح":"10 خانات تبدأ بـ05";hn.className="hint "+(v?"ok":(ph.value.length>3?"err":""));});
+  var phNorm=function(v){var d=String(v).replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);}).replace(/[۰-۹]/g,function(c){return "۰۱۲۳۴۵۶۷۸۹".indexOf(c);}).replace(/\D/g,"");if(d.indexOf("00966")===0)d="0"+d.slice(5);else if(d.indexOf("966")===0)d="0"+d.slice(3);else if(d.charAt(0)==="5")d="0"+d;return d.slice(0,10);},phState=function(d){if(/^05\d{8}$/.test(d))return ["رقم صحيح","ok"];if(d&&"05".slice(0,d.length)!==d.slice(0,2))return ["رقم الجوال يبدأ بـ05","err"];if(d)return ["باقي "+(10-d.length)+" من 10 أرقام",""];return ["10 أرقام تبدأ بـ05",""];};
+  ph.setAttribute("inputmode","numeric");ph.setAttribute("maxlength","16");
+  ph.addEventListener("input",function(){var d=phNorm(ph.value);if(ph.value!==d)ph.value=d;var st=phState(d);go.disabled=st[1]!=="ok";hn.textContent=st[0];hn.className="hint "+st[1];});
   go.onclick=function(){if(!ok(ph.value))return;go.disabled=true;go.textContent="لحظات...";
     fetch("/api/leads",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({kind:kind,name:document.getElementById("fName").value.trim()||null,phone:ph.value,city:"جدة",source:"landing"})})

@@ -88,11 +88,13 @@ form button[disabled]{opacity:.6;cursor:default}
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)},f=$("cForm"),err=$("cErr"),go=$("cGo");
+  var phNorm=function(v){var d=String(v).replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);}).replace(/[۰-۹]/g,function(c){return "۰۱۲۳۴۵۶۷۸۹".indexOf(c);}).replace(/\D/g,"");if(d.indexOf("00966")===0)d="0"+d.slice(5);else if(d.indexOf("966")===0)d="0"+d.slice(3);else if(d.charAt(0)==="5")d="0"+d;return d.slice(0,10);};
+  $("cPhone").setAttribute("inputmode","numeric");$("cPhone").addEventListener("input",function(){var d=phNorm(this.value);if(this.value!==d)this.value=d;});
   f.addEventListener("submit",function(e){
     e.preventDefault();err.textContent="";
     var phone=$("cPhone").value.replace(/[\s-]/g,""),body=$("cBody").value.trim();
     if(!$("cCat").value){err.textContent="اختر نوع الشكوى";$("cCat").focus();return}
-    if(!/^(05\d{8}|\+?9665\d{8})$/.test(phone)){err.textContent="رقم الجوال 10 خانات تبدأ بـ05";$("cPhone").focus();return}
+    if(!/^05\d{8}$/.test(phone)){err.textContent="رقم الجوال 10 أرقام تبدأ بـ05";$("cPhone").focus();return}
     if(body.length<10){err.textContent="اكتب تفاصيل الشكوى";$("cBody").focus();return}
     go.disabled=true;go.textContent="جاري الإرسال";
     fetch("/api/complaints",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:$("cCat").value,name:$("cName").value,phone:phone,request_ref:$("cRef").value,body:body})})
