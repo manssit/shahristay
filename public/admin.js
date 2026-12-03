@@ -1,11 +1,13 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var S = { tab: 'home', overview: null, inquiries: [], leads: [], units: [], districts: [], contracts: [], payments: [], maintenance: [], complaints: [], tg: null, me: null, cmpFilter: 'open',
+  var S = { tab: 'home', overview: null, inquiries: [], leads: [], units: [], districts: [], contracts: [], payments: [], maintenance: [], complaints: [], advertisers: [], reports: [], advTab: 'accounts', tg: null, me: null, cmpFilter: 'open',
     reqTab: 'inquiry', payFilter: 'open', conFilter: 'active', mntFilter: 'open' };
 
   var TYPE = { studio: 'استوديو', apartment: 'شقة', villa: 'فيلا', floor: 'دور', annex: 'ملحق' };
-  var USTATUS = { published: ['معروضة', 'ok'], rented: ['مؤجرة', 'warn'], paused: ['موقوفة', ''], draft: ['مسودة', ''] };
+  var USTATUS = { published: ['معروضة', 'ok'], rented: ['مؤجرة', 'warn'], paused: ['موقوفة', ''], draft: ['مسودة', ''], in_review: ['بانتظار المراجعة', 'warn'], rejected: ['مرفوض', ''] };
+  var ASTATUS = { pending: ['بانتظار الاعتماد', 'warn'], approved: ['معتمد', 'ok'], suspended: ['موقوف', 'bad'] };
+  var REASON = { unavailable: 'الوحدة غير متاحة', wrong_price: 'السعر غير صحيح', photos_mismatch: 'الصور لا تطابق الوحدة', wrong_location: 'الموقع غير صحيح', misleading: 'معلومات مضللة', violates_reality: 'مخالف للواقع', duplicate: 'إعلان مكرر', advertiser_issue: 'مشكلة مع المعلن', other: 'سبب آخر' };
   var KIND = { owner: 'مالك وحدة', b2b: 'جهة أو شركة', notify: 'باحث عن سكن' };
   var METHOD = { transfer: 'تحويل بنكي', cash: 'نقد', card: 'بطاقة', other: 'أخرى' };
   var CMP_OPEN = ['received', 'in_review', 'awaiting'];
@@ -112,12 +114,12 @@
   }
   function loadRest(first) {
     return Promise.all([Promise.resolve(first), api('/api/admin/requests'), api('/api/admin/units'), api('/api/admin/contracts'),
-      api('/api/admin/payments'), api('/api/admin/maintenance'), api('/api/admin/telegram'), api('/api/admin/me'), api('/api/admin/complaints')]).then(function (r) {
+      api('/api/admin/payments'), api('/api/admin/maintenance'), api('/api/admin/telegram'), api('/api/admin/me'), api('/api/admin/complaints'), api('/api/admin/advertisers'), api('/api/admin/reports')]).then(function (r) {
       if (r.some(function (x) { return x.status === 401; })) { show(false); return false; }
       if (r.some(function (x) { return !x.ok; })) { show(true); $('stamp').textContent = 'تعذر تحميل البيانات، حاول مرة ثانية'; render(); return true; }
       S.overview = r[0].body; S.inquiries = r[1].body.inquiries; S.leads = r[1].body.leads;
       S.units = r[2].body.units; S.districts = r[2].body.districts; S.contracts = r[3].body.contracts;
-      S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body; S.me = r[7].body; S.complaints = r[8].body.complaints;
+      S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body; S.me = r[7].body; S.complaints = r[8].body.complaints; S.advertisers = r[9].body.advertisers; S.reports = r[10].body.reports;
       $('acct').textContent = S.me.name || 'حسابي';
       show(true);
       $('stamp').textContent = (S.me.role === 'owner' ? 'مالك المنصة' : 'موظف') + '، آخر تحديث ' + new Date().toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
@@ -126,12 +128,14 @@
   }
 
   /* ───── التنقل ───── */
-  var TABS = [['home', 'الرئيسية'], ['requests', 'الطلبات'], ['units', 'الوحدات'], ['contracts', 'العقود'], ['payments', 'الدفعات'], ['maintenance', 'الصيانة'], ['complaints', 'الشكاوى']];
+  var TABS = [['home', 'الرئيسية'], ['requests', 'الطلبات'], ['units', 'الوحدات'], ['advertisers', 'المعلنون'], ['contracts', 'العقود'], ['payments', 'الدفعات'], ['maintenance', 'الصيانة'], ['complaints', 'الشكاوى']];
   function go(tab) { S.tab = tab; render(); window.scrollTo(0, 0); }
   function counts() {
     var isNew = function (x) { return (x.status || 'new') === 'new'; };
     return {
       requests: S.inquiries.filter(isNew).length + S.leads.filter(isNew).length,
+      units: S.units.filter(function (u) { return u.status === 'in_review'; }).length,
+      advertisers: S.advertisers.filter(function (a) { return a.status === 'pending'; }).length + S.reports.filter(function (x) { return x.status === 'new'; }).length,
       payments: S.payments.filter(function (p) { return p.overdue; }).length,
       maintenance: S.maintenance.filter(function (m) { return m.status !== 'done'; }).length,
       complaints: S.complaints.filter(function (c) { return CMP_OPEN.indexOf(c.status) >= 0; }).length,
@@ -161,7 +165,7 @@
   function render() {
     renderNav();
     var v = $('view'); v.textContent = '';
-    ({ home: viewHome, requests: viewRequests, units: viewUnits, contracts: viewContracts, payments: viewPayments, maintenance: viewMaintenance, complaints: viewComplaints })[S.tab](v);
+    ({ home: viewHome, requests: viewRequests, units: viewUnits, advertisers: viewAdvertisers, contracts: viewContracts, payments: viewPayments, maintenance: viewMaintenance, complaints: viewComplaints })[S.tab](v);
   }
 
   /* ───── الرئيسية ───── */
@@ -268,7 +272,7 @@
     } else {
       box.appendChild(el('div', 'hint', 'افتح صفحة الهيئة وابحث برقم الترخيص ' + u.ad_license_number + '، وطابق الوحدة والمعلن وتاريخ الانتهاء، ثم أكّد.'));
       row.appendChild(btn('تأكيد التحقق', 'prime', function () {
-        var canPublish = u.status === 'draft' || u.status === 'paused';
+        var canPublish = u.status === 'draft' || u.status === 'paused' || u.status === 'in_review';
         var publish = canPublish && window.confirm('تم التحقق. تعرض الوحدة في الموقع الآن؟');
         verify(u, { verified: true, publish: publish }, publish ? 'تم التحقق وعُرضت الوحدة' : 'تم تسجيل التحقق');
       }));
@@ -326,10 +330,17 @@
       add(body, top, meta);
       if (u.contract) body.appendChild(el('div', 'line', 'المستأجر: ' + u.contract.tenant_name + '، حتى ' + day(u.contract.end_date)));
       if (u.owner_name) body.appendChild(el('div', 'hint', 'المالك: ' + u.owner_name));
+      if (u.advertiser) {
+        var as = ASTATUS[u.advertiser.status] || ['', ''];
+        body.appendChild(el('div', 'line', 'المعلن: ' + u.advertiser.name + ' (' + (u.advertiser.capacity === 'broker' ? 'وسيط، فال ' + (u.advertiser.fal_license || '') : 'مالك') + ')، حسابه ' + as[0]));
+        if (u.status === 'rejected' && u.review_note) body.appendChild(el('div', 'hint', 'سبب الرفض: ' + u.review_note));
+      }
       var act = el('div', 'act');
       add(body, licenceBlock(u));
       add(act, btn('تعديل', 'soft', function () { unitForm(u); }), btn(u.cover_url ? 'تغيير الصورة' : 'إضافة صورة', 'soft', function () { pickPhoto(u); }),
-        u.status !== 'rented' ? btn('عقد جديد', 'prime', function () { contractForm(null, u); }) : null);
+        u.status !== 'rented' && !u.advertiser ? btn('عقد جديد', 'prime', function () { contractForm(null, u); }) : null,
+        u.advertiser ? btn('معاينة', 'soft', function () { previewUnit(u); }) : null,
+        u.advertiser && u.status !== 'rejected' && u.status !== 'rented' ? btn('رفض', 'danger', function () { rejectUnit(u); }) : null);
       add(body, act); add(c, pic, body); g.appendChild(c);
     });
     v.appendChild(g);
@@ -348,7 +359,7 @@
         { k: 'furnished', label: 'الوحدة مفروشة', type: 'check', value: u.furnished !== false },
         { k: 'price_includes', label: 'السعر يشمل', value: (u.price_includes || []).join('، '), hint: 'افصل بفاصلة: الماء، الإنترنت، الصيانة' },
         { k: 'price_excludes', label: 'السعر لا يشمل', value: (u.price_excludes || []).join('، ') },
-        { k: 'status', label: 'الحالة', type: 'select', value: u.status || 'draft', options: (u.contract ? [['rented', 'مؤجرة']] : [['draft', 'مسودة (لا تظهر في الموقع)'], ['published', 'معروضة في الموقع'], ['paused', 'موقوفة مؤقتاً']]), hint: u.contract ? '' : 'عرض الوحدة يحتاج رقم ترخيص إعلان تم التحقق منه.' },
+        { k: 'status', label: 'الحالة', type: 'select', value: u.status || 'draft', options: (u.contract ? [['rented', 'مؤجرة']] : (USTATUS[u.status] && (u.status === 'in_review' || u.status === 'rejected') ? [[u.status, USTATUS[u.status][0]]] : []).concat([['draft', 'مسودة (لا تظهر في الموقع)'], ['published', 'معروضة في الموقع'], ['paused', 'موقوفة مؤقتاً']])), hint: u.contract ? '' : 'عرض الوحدة يحتاج رقم ترخيص إعلان تم التحقق منه.' },
         { k: 'ad_license_number', label: 'رقم ترخيص الإعلان العقاري', value: u.ad_license_number, ltr: true, half: true },
         { k: 'ad_license_expiry', label: 'انتهاء الترخيص', type: 'date', value: u.ad_license_expiry, half: true },
         { k: 'ad_license_link', label: 'رابط الترخيص من الهيئة', value: u.ad_license_link, ltr: true, hint: 'اختياري. رقم الترخيص يكفي، والرابط يختصر على الزائر خطوة البحث.' },
@@ -386,6 +397,81 @@
         box.appendChild(del);
       }
     });
+  }
+  function previewUnit(u) {
+    sheet('معاينة الإعلان', function (box) {
+      box.appendChild(el('div', 'name', u.title));
+      var meta = el('div', 'meta'); add(meta, tag(TYPE[u.unit_type] || u.unit_type), u.district ? tag(u.district) : null, tag(sar(u.monthly_price) + ' ريال شهرياً'), u.area_m2 ? tag(u.area_m2 + ' م²') : null, tag(months(u.min_months || 1) + ' إلى ' + months(u.max_months || 12)));
+      box.appendChild(meta);
+      if (u.description) { var d = el('p', 'hint', u.description); d.style.cssText = 'white-space:pre-line;font-size:14px;color:var(--ink);margin-top:10px'; box.appendChild(d); }
+      var inc = (u.price_includes || []).length ? 'يشمل: ' + u.price_includes.join('، ') : '', exc = (u.price_excludes || []).length ? 'لا يشمل: ' + u.price_excludes.join('، ') : '';
+      if (inc || exc) box.appendChild(el('div', 'hint', [inc, exc].filter(Boolean).join('. ')));
+      var photos = (u.photos && u.photos.length ? u.photos : (u.cover_url ? [u.cover_url] : []));
+      if (!photos.length) box.appendChild(el('div', 'hint', 'بدون صور'));
+      photos.forEach(function (p) { var im = el('img'); im.src = p; im.alt = ''; im.loading = 'lazy'; im.style.cssText = 'width:100%;border-radius:14px;margin-top:10px;display:block'; box.appendChild(im); });
+      if (u.advertiser) { var a = el('div', 'sep', 'المعلن'); box.appendChild(a); box.appendChild(el('div', 'line', u.advertiser.name)); box.appendChild(contact(u.advertiser.phone)); }
+    });
+  }
+  function rejectUnit(u) {
+    sheet('رفض الإعلان', function (box) {
+      form(box, [{ k: 'note', label: 'سبب الرفض', type: 'area', required: true, hint: 'يظهر للمعلن في حسابه ليعدّل الإعلان ويعيد إرساله.' }], 'رفض الإعلان', function (v) {
+        return api('/api/admin/units/' + u.id + '/reject', v).then(saved('تم رفض الإعلان وإبلاغ المعلن في حسابه', loadAll));
+      });
+    });
+  }
+
+  /* ───── المعلنون والبلاغات ───── */
+  function setAdvertiser(a, status, note) {
+    return api('/api/admin/advertisers/' + a.id, { status: status, note: note || null });
+  }
+  function viewAdvertisers(v) {
+    var pending = S.advertisers.filter(function (a) { return a.status === 'pending'; }).length, fresh = S.reports.filter(function (x) { return x.status === 'new'; }).length;
+    v.appendChild(head('المعلنون'));
+    v.appendChild(chips([['accounts', 'الحسابات (' + pending + ' بانتظار الاعتماد)'], ['reports', 'بلاغات الإعلانات (' + fresh + ')']], S.advTab, function (k) { S.advTab = k; render(); }));
+    var g = el('div', 'grid');
+    if (S.advTab === 'accounts') {
+      if (!S.advertisers.length) g.appendChild(empty('لا يوجد معلنون بعد', 'حسابات الملاك والوسطاء تظهر هنا عند تسجيلهم من بوابة المعلنين.'));
+      S.advertisers.forEach(function (a) {
+        var st = ASTATUS[a.status] || [a.status, ''], c = el('div', 'card' + (a.status === 'pending' ? ' new' : a.status === 'suspended' ? ' dim' : ''));
+        var top = el('div', 'top'); add(top, el('div', 'name', a.name), el('div', 'when', day(a.created_at))); c.appendChild(top);
+        var meta = el('div', 'meta');
+        add(meta, tag(st[0], st[1]), tag(a.capacity === 'broker' ? 'وسيط عقاري' : 'مالك'), a.fal_license ? tag('فال ' + a.fal_license, 'ref') : null,
+          tag(a.ads + ' إعلان، ' + a.ads_published + ' منشور'), a.identity_verified_at ? tag('الهوية موثقة', 'ok') : null);
+        c.appendChild(meta);
+        if (a.email) c.appendChild(el('div', 'hint', a.email));
+        if (a.status === 'suspended' && a.review_note) c.appendChild(el('div', 'hint', 'سبب الإيقاف: ' + a.review_note));
+        if (a.status === 'pending') c.appendChild(el('div', 'hint', a.capacity === 'broker' ? 'تحقق من رخصة فال في خدمة الاستعلام بموقع الهيئة العامة للعقار، ثم اعتمد الحساب.' : 'تواصل مع المالك للتأكد من بياناته، ثم اعتمد الحساب.'));
+        c.appendChild(contact(a.phone));
+        var act = el('div', 'act');
+        if (a.status !== 'approved') act.appendChild(btn('اعتماد الحساب', 'prime', function () {
+          setAdvertiser(a, 'approved').then(function (r) { if (!r.ok) { toast((r.body && r.body.error) || 'تعذر التنفيذ'); return; } toast('تم اعتماد المعلن'); loadAll(); });
+        }));
+        if (a.status !== 'suspended') act.appendChild(btn('إيقاف', 'danger', function () {
+          sheet('إيقاف حساب المعلن', function (box) {
+            form(box, [{ k: 'note', label: 'سبب الإيقاف', type: 'area', required: true, hint: 'يظهر للمعلن. إيقاف الحساب يوقف عرض إعلاناته المنشورة.' }], 'إيقاف الحساب', function (x) {
+              return setAdvertiser(a, 'suspended', x.note).then(saved('تم إيقاف الحساب', loadAll));
+            });
+          });
+        }));
+        c.appendChild(act); g.appendChild(c);
+      });
+    } else {
+      if (!S.reports.length) g.appendChild(empty('لا توجد بلاغات', 'بلاغات الزوار عن الإعلانات تظهر هنا.'));
+      S.reports.forEach(function (x) {
+        var c = el('div', 'card' + (x.status === 'new' ? ' new' : ' dim'));
+        var top = el('div', 'top'); add(top, el('div', 'name', REASON[x.reason] || x.reason), el('div', 'when', stamp(x.created_at))); c.appendChild(top);
+        c.appendChild(el('div', 'line', x.unit ? x.unit + ' (إعلان ' + x.listing_id + ')' : 'إعلان محذوف'));
+        if (x.details) c.appendChild(el('div', 'hint', x.details));
+        if (x.phone) c.appendChild(contact(x.phone));
+        var act = el('div', 'act');
+        if (x.unit) { var open = el('a', 'soft', 'فتح الإعلان'); open.href = '/unit/' + x.listing_id; open.target = '_blank'; act.appendChild(open); }
+        act.appendChild(btn(x.status === 'new' ? 'تمت المعالجة' : 'إعادة فتح', x.status === 'new' ? 'prime' : 'soft', function () {
+          api('/api/admin/reports/' + x.id, { status: x.status === 'new' ? 'closed' : 'new' }).then(function (r) { if (r.ok) loadAll(); });
+        }));
+        c.appendChild(act); g.appendChild(c);
+      });
+    }
+    v.appendChild(g);
   }
   function pickPhoto(u) {
     var input = el('input'); input.type = 'file'; input.accept = 'image/*';

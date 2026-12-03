@@ -397,6 +397,8 @@ async function adminApi(req, res, pathname) {
     const r = await pool.query('update ' + table + ' set status = $1 where id = $2', [b.status, id]);
     return json(res, r.rowCount ? 200 : 404, { ok: !!r.rowCount });
   }
+  const handled = await adv.admin(req, res, pathname, me);
+  if (handled !== false) return handled;
   return manage.handle(req, res, pathname, me);
 }
 
@@ -425,12 +427,31 @@ async function loadTelegramChat() {
 }
 function notify(lines) {
   if (!process.env.TELEGRAM_BOT_TOKEN || !tgChat) return;
-  const site = process.env.SITE_URL || 'https://shahristay.com';
+  const site = process.env.SITE_URL || 'https://shahristay.sa';
   tg('sendMessage', { chat_id: tgChat, text: lines.concat(['', 'التفاصيل: ' + site + '/admin']).join('\n'), disable_web_page_preview: true })
     .catch((e) => console.error('[notify] failed:', e.message));
 }
 
 const manage = require('./lib/manage')({ pool, json, readJson, text, PHONE, notify });
+const adv = require('./lib/advertisers')({ pool, json, readJson, text, PHONE, EMAIL, notify, sign, hashPassword, checkPassword, strong, loginBlocked, limited, DUMMY_HASH });
+
+/* بيانات المنصة كمعلن للوحدات التي تديرها مباشرة */
+const PLATFORM_FAL = process.env.PLATFORM_FAL || '1200018629';
+const LICENSED = `l.ad_license_number <> '' and l.license_verified_at is not null and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)`;
+const PUBLIC_COLS = `l.id::int as id, l.title, l.unit_type, l.monthly_price::float8 as monthly_price, l.beds, l.baths, l.area_m2,
+  l.furnished, l.cover_url, l.photos, l.description, l.price_includes, l.price_excludes, l.min_months, l.max_months,
+  l.available_from::text as available_from, l.published_at,
+  case when ${LICENSED} then l.ad_license_number end as ad_license_number,
+  case when ${LICENSED} then l.ad_license_link end as ad_license_link,
+  case when ${LICENSED} then l.ad_license_expiry::text end as ad_license_expiry,
+  json_build_object(
+    'name', coalesce(a.name, 'شهري ستاي'),
+    'capacity', coalesce(a.capacity, 'broker'),
+    'fal_license', case when a.id is null then '${PLATFORM_FAL}' else a.fal_license end,
+    'platform', a.id is null) as advertiser,
+  case when d.id is null then null else json_build_object('name_ar', d.name_ar) end as districts`;
+const PUBLIC_FROM = `from listings l left join districts d on d.id = l.district_id left join advertisers a on a.id = l.advertiser_ref
+  where l.status = 'published' and (a.id is null or a.status = 'approved')`;
 
 /* ───────── المسارات ───────── */
 async function api(req, res, pathname) {
@@ -439,20 +460,16 @@ async function api(req, res, pathname) {
 
   if (pathname.startsWith('/api/admin/')) return adminApi(req, res, pathname);
 
+  if (pathname.startsWith('/api/adv/')) return adv.handle(req, res, pathname);
+
   if (pathname === '/api/listings' && req.method === 'GET') {
-    const r = await pool.query(
-      `select l.id::int as id, l.title, l.unit_type, l.monthly_price::float8 as monthly_price, l.beds, l.baths, l.area_m2,
-              l.furnished, l.cover_url, l.price_includes, l.price_excludes, l.min_months, l.max_months,
-              case when l.ad_license_number <> '' and l.license_verified_at is not null and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
-                   then l.ad_license_number end as ad_license_number,
-              case when l.ad_license_number <> '' and l.license_verified_at is not null and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)
-                   then l.ad_license_link end as ad_license_link,
-              case when d.id is null then null else json_build_object('name_ar', d.name_ar) end as districts
-         from listings l left join districts d on d.id = l.district_id
-        where l.status = 'published'
-        order by l.monthly_price asc, l.id asc`
-    );
+    const r = await pool.query(`select ${PUBLIC_COLS} ${PUBLIC_FROM} order by l.published_at desc nulls last, l.id desc`);
     return json(res, 200, r.rows);
+  }
+  const one = /^\/api\/listings\/(\d{1,9})$/.exec(pathname);
+  if (one && req.method === 'GET') {
+    const r = await pool.query(`select ${PUBLIC_COLS} ${PUBLIC_FROM} and l.id = $1`, [Number(one[1])]);
+    return r.rowCount ? json(res, 200, r.rows[0]) : json(res, 404, { error: 'الإعلان غير متاح' });
   }
 
   if (req.method !== 'POST') return json(res, 405, { error: 'طريقة غير مدعومة' });
@@ -465,7 +482,7 @@ async function api(req, res, pathname) {
     const kind = ['notify', 'owner', 'b2b'].includes(b.kind) ? b.kind : 'notify';
     await pool.query('insert into leads (kind, name, phone, city, source) values ($1,$2,$3,$4,$5)',
       [kind, text(b.name, 120), phone, text(b.city, 60) || 'جدة', text(b.source, 60) || 'landing']);
-    notify(['تسجيل اهتمام جديد في شهري ستاي', 'النوع: ' + (kind === 'owner' ? 'مالك وحدة' : kind === 'b2b' ? 'جهة أو شركة' : 'باحث عن سكن')]);
+    notify(['طلب تواصل جديد في شهري ستاي', 'النوع: ' + (kind === 'owner' ? 'مالك وحدة' : kind === 'b2b' ? 'جهة أو شركة' : 'باحث عن سكن')]);
     return json(res, 201, { ok: true });
   }
 
@@ -483,6 +500,8 @@ async function api(req, res, pathname) {
     notify(['شكوى جديدة في شهري ستاي', 'المرجع: ' + r.rows[0].ref, 'النوع: ' + CATS[b.category], 'مهلة الرد: 3 أيام عمل']);
     return json(res, 201, { ok: true, ref: r.rows[0].ref });
   }
+
+  if (pathname === '/api/listing-reports') return adv.report(res, b);
 
   if (pathname === '/api/unit-inquiries') {
     const phone = text(b.phone, 16);
@@ -527,7 +546,7 @@ const server = http.createServer((req, res) => {
       .catch((e) => { console.error('[media]', e.message); if (!res.headersSent) send(res, 500, 'text/plain', 'error', { 'Cache-Control': 'no-store' }); });
     return;
   }
-  sendStatic(req, res, pathname);
+  sendStatic(req, res, /^\/unit\/\d{1,9}$/.test(pathname) ? '/unit.html' : pathname);
 });
 server.requestTimeout = 15000;
 server.headersTimeout = 10000;

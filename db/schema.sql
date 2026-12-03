@@ -187,3 +187,28 @@ insert into districts (city_id, name_ar)
     (values ('السلامة'),('الروضة'),('النعيم'),('الشاطئ'),('الحمدانية'),('الزهراء'),('المحمدية'),('البساتين')) as v(n)
   where c.name_ar = 'جدة'
   on conflict (city_id, name_ar) do nothing;
+-- المعلنون: حسابات الملاك والوسطاء الذين يضيفون إعلاناتهم بأنفسهم
+create table if not exists advertisers (
+  id bigint generated always as identity primary key,
+  name text not null,
+  phone text not null unique,
+  email text,
+  capacity text not null check (capacity in ('owner','broker')),
+  fal_license text,
+  pass text not null,
+  status text not null default 'pending' check (status in ('pending','approved','suspended')),
+  identity_method text,
+  identity_verified_at timestamptz,
+  review_note text,
+  approved_at timestamptz,
+  approved_by text,
+  terms_accepted_at timestamptz not null default now(),
+  last_login timestamptz,
+  created_at timestamptz default now()
+);
+alter table listings add column if not exists advertiser_ref bigint references advertisers(id) on delete restrict;
+alter table listings add column if not exists description text;
+alter table listings add column if not exists review_note text;
+alter table listings add column if not exists submitted_at timestamptz;
+create index if not exists listings_advertiser_idx on listings (advertiser_ref);
+alter table listing_reports add column if not exists phone text;

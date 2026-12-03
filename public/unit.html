@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تفاصيل الوحدة | شهري ستاي</title>
+<meta name="description" content="تفاصيل وحدة للإيجار الشهري في جدة: السعر، المواصفات، بيانات ترخيص الإعلان العقاري، وطلب الاستئجار.">
+<link rel="icon" href="/img/mark.png">
+<link href="/fonts/plex.css" rel="stylesheet">
+<link href="/site.css" rel="stylesheet">
+<style>
+.back{display:inline-block;margin:16px 0 10px;color:var(--sub);font-weight:600;font-size:14px;text-decoration:none}
+.back:hover{color:var(--navy)}
+.gal{position:relative;border-radius:26px;overflow:hidden;background:var(--navy)}
+.reel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:16/10;max-height:560px;width:100%}
+.reel::-webkit-scrollbar{display:none}
+.reel img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.reel .ph{flex:0 0 100%;display:grid;place-items:center;color:rgba(255,255,255,.2);font-size:clamp(54px,14vw,110px);font-weight:700;background:linear-gradient(150deg,#0F3A4D,#17C9A9)}
+.gal .cnt{position:absolute;left:14px;bottom:12px;background:rgba(13,27,42,.78);color:#fff;font-size:12.5px;font-weight:600;border-radius:99px;padding:3px 12px}
+.gal .nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:var(--navy);font-size:20px;font-weight:700;line-height:1}
+.gal .nav.p{right:12px}.gal .nav.n{left:12px}
+.thumbs{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.thumbs::-webkit-scrollbar{display:none}
+.thumbs button{flex:0 0 84px;height:62px;border-radius:12px;overflow:hidden;border:2.5px solid transparent;padding:0;background:var(--line)}
+.thumbs button[aria-current=true]{border-color:var(--teal)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:26px;margin:22px 0 60px;align-items:start}
+h1{font-size:clamp(22px,5.4vw,30px);line-height:1.5;color:var(--navy)}
+.where{color:var(--sub);font-size:14.5px}
+.specs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sec{background:#fff;border-radius:22px;padding:20px;margin-top:16px}
+.sec h2{font-size:17px;color:var(--navy);margin-bottom:8px}
+.price{font-size:32px;font-weight:700;color:var(--navy);line-height:1.4}
+.price small{font-size:14px;font-weight:500;color:var(--sub)}
+.inc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.inc span{font-size:12.5px;font-weight:600;background:var(--goodbg);color:var(--good);border-radius:99px;padding:3px 12px}
+.inc span.no{background:var(--warnbg);color:var(--warn)}
+.desc{white-space:pre-line;font-size:15px;color:var(--ink)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;font-size:14.5px}
+dt,dd{padding:9px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--sub)}
+dd{font-weight:600;color:var(--navy);overflow-wrap:anywhere}
+dl>:nth-last-child(-n+2){border-bottom:none}
+.verify{display:inline-block;margin-top:12px;font-weight:700;font-size:14px;color:#0B7A66}
+.report{display:inline-block;margin-top:16px;background:none;border:none;color:var(--sub);font-size:13.5px;font-weight:600;text-decoration:underline}
+.book{background:#fff;border-radius:24px;padding:22px 20px;position:sticky;top:74px;box-shadow:0 10px 40px rgba(13,27,42,.07)}
+.book h2{font-size:19px;color:var(--navy);margin-bottom:10px}
+.note{font-size:12.5px;color:var(--sub);text-align:center;margin-top:10px}
+.done{text-align:center;padding:6px 0}
+.done b{display:block;font-size:24px;color:var(--navy);line-height:1.4}
+.ref{display:inline-block;border:1.5px dashed var(--teal);border-radius:14px;padding:6px 22px;margin:10px 0 6px;font-weight:700;font-size:19px;letter-spacing:1px;color:var(--navy)}
+.done p{font-size:14px;color:var(--sub)}
+.wa{display:block;margin-top:14px;background:#1FAF57;color:#fff;padding:13px;font-size:15px}
+.state{text-align:center;padding:90px 16px;color:var(--sub)}
+.state b{display:block;color:var(--navy);font-size:22px;margin-bottom:6px}
+.sk{border-radius:26px;aspect-ratio:16/10;max-height:560px;background:linear-gradient(100deg,#E8F1EE 30%,#F4FAF8 50%,#E8F1EE 70%);background-size:200% 100%;animation:sh 1.3s linear infinite;margin-top:16px}
+@keyframes sh{to{background-position:-200% 0}}
+.dock{display:none}
+@media(max-width:860px){
+  .cols{grid-template-columns:1fr;margin-bottom:110px}
+  .book{position:static}
+  .dock{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));align-items:center;justify-content:space-between;gap:12px}
+  .dock b{font-size:19px;color:var(--navy);line-height:1.3}
+  .dock small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+  .dock .btn{padding:12px 20px;font-size:14.5px}
+  .gal{border-radius:20px}
+  .top a.lnk.opt{display:none}
+}
+@media(min-width:861px){.reel{aspect-ratio:auto;height:440px}.sk{aspect-ratio:auto;height:440px}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}.reel{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/img/mark.png" alt=""><span><b>شهري ستاي</b><small>SHAHRI&nbsp;STAY</small></span></a>
+  <a class="lnk" href="/app">الوحدات</a>
+  <a class="lnk opt" href="/advertiser">دخول المعلنين</a>
+  <a class="btn btn-main" href="/advertiser">أضف إعلانك</a>
+</div></div>
+
+<main class="wrap" id="page">
+  <a class="back" href="/app">كل الوحدات ›</a>
+  <div class="sk"></div>
+</main>
+
+<footer>
+  <img src="/img/mark.png" alt="شهري ستاي">
+  <div class="flinks"><a href="/">الرئيسية</a><a href="/app">الوحدات</a><a href="/advertiser">بوابة المعلنين</a><a href="/privacy">سياسة الخصوصية</a><a href="/terms">الشروط والأحكام</a><a href="/ip">الملكية الفكرية</a><a href="/complaints">الشكاوى</a></div>
+  شهري ستاي | SHAHRI STAY، علامة تابعة لمؤسسة لمعة الالماس التجارية<br>
+  الرقم الموحد 7021499962، الرقم الضريبي 310861976100003<br>
+  وسيط عقاري مرخص، رخصة فال 1200018629<br>
+  للتواصل: <a href="tel:+966504627929" dir="ltr">0504627929</a>، <a href="https://wa.me/966504627929" target="_blank" rel="noopener">واتساب</a><br>جدة، المملكة العربية السعودية © 2026
+</footer>
+<div id="layer"></div>
+
+<script>
+(function(){
+  'use strict';
+  var WA='966504627929';
+  var TYPE={studio:'استوديو',apartment:'شقة',villa:'فيلا',floor:'دور',annex:'ملحق'};
+  var REASONS=[['unavailable','الوحدة غير متاحة'],['wrong_price','السعر غير صحيح'],['photos_mismatch','الصور لا تطابق الوحدة'],['wrong_location','الموقع غير صحيح'],['misleading','معلومات مضللة'],['duplicate','إعلان مكرر'],['advertiser_issue','مشكلة مع المعلن'],['other','سبب آخر']];
+  var REGA=encodeURI('https://rega.gov.sa/rega-services/real-estate-inquiries/الاستعلام-عن-ترخيص-الاعلان-العقاري/');
+  var page=document.getElementById('page'),layer=document.getElementById('layer');
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+  function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i])p.appendChild(arguments[i]);return p;}
+  function fmt(n){return Number(n).toLocaleString('en-US');}
+  function day(iso){if(!iso)return '';var d=new Date(iso.length===10?iso+'T12:00:00':iso);return d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:'numeric'});}
+  function months(n){return n===1?'شهر':n===2?'شهران':n<=10?n+' أشهر':n===12?'سنة (12 شهرًا)':n+' شهرًا';}
+  function vph(v){return /^05\d{8}$/.test(v)||/^\+?9665\d{8}$/.test(v);}
+  function toast(m){var t=el('div','toast',m);t.setAttribute('role','status');document.body.appendChild(t);setTimeout(function(){t.remove();},2800);}
+  function phoneInput(input,hint,onState){input.addEventListener('input',function(){var s=input.value.replace(/[^\d+]/g,'');if(s.indexOf('+')>0)s=s.replace(/\+/g,'');input.value=s.slice(0,s.charAt(0)==='+'?13:12);
+    var v=vph(input.value);if(hint){hint.textContent=v?'رقم صحيح':'10 خانات تبدأ بـ05';hint.className='hint'+(v?' ok':'');}if(onState)onState(v);});}
+  function field(label,input,hintText){var w=el('div','f'),l=el('label',null,label);l.htmlFor=input.id;add(w,l,input);var h=null;if(hintText!=null){h=el('div','hint',hintText);w.appendChild(h);}w.hint=h;return w;}
+
+  var id=(/\/unit\/(\d+)/.exec(location.pathname)||[])[1]||new URLSearchParams(location.search).get('id');
+  function fail(title,text){page.textContent='';var s=el('div','state');add(s,el('b',null,title),document.createTextNode(text));var a=el('a','btn btn-dark','تصفح كل الوحدات');a.href='/app';a.style.marginTop='16px';add(s,el('br'),a);page.appendChild(s);}
+  if(!id){fail('الإعلان غير محدد','');return;}
+  fetch('/api/listings/'+id,{headers:{Accept:'application/json'}}).then(function(r){if(r.status===404)throw 404;if(!r.ok)throw 0;return r.json();})
+    .then(draw).catch(function(e){e===404?fail('هذا الإعلان غير متاح حاليًا','قد يكون الإعلان موقوفًا أو تم تأجير الوحدة. '):fail('تعذر تحميل الإعلان','تأكد من اتصالك وحدّث الصفحة. ');});
+
+  function draw(u){
+    var where=u.districts?u.districts.name_ar:'جدة',photos=(u.photos&&u.photos.length?u.photos:(u.cover_url?[u.cover_url]:[]));
+    document.title=u.title+' | شهري ستاي';
+    page.textContent='';
+    var back=el('a','back','كل الوحدات ›');back.href='/app';page.appendChild(back);
+
+    /* المعرض */
+    var gal=el('div','gal'),reel=el('div','reel');
+    if(photos.length){photos.forEach(function(p,i){var im=el('img');im.src=p;im.alt=u.title+'، صورة '+(i+1);if(i)im.loading='lazy';reel.appendChild(im);});}
+    else reel.appendChild(el('div','ph',TYPE[u.unit_type]||'وحدة'));
+    gal.appendChild(reel);page.appendChild(gal);
+    if(photos.length>1){
+      var cnt=el('span','cnt num','1 / '+photos.length),thumbs=el('div','thumbs'),cur=0;
+      var go=function(i){cur=(i+photos.length)%photos.length;reel.children[cur].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});};
+      var mark=function(){[].forEach.call(thumbs.children,function(b,i){b.setAttribute('aria-current',String(i===cur));});cnt.textContent=(cur+1)+' / '+photos.length;};
+      var pv=el('button','nav p','›'),nx=el('button','nav n','‹');pv.type=nx.type='button';pv.setAttribute('aria-label','الصورة السابقة');nx.setAttribute('aria-label','الصورة التالية');
+      pv.onclick=function(){go(cur-1);};nx.onclick=function(){go(cur+1);};
+      photos.forEach(function(p,i){var b=el('button'),im=el('img');b.type='button';im.src=p;im.alt='';im.loading='lazy';b.setAttribute('aria-label','صورة '+(i+1));b.appendChild(im);b.onclick=function(){go(i);};thumbs.appendChild(b);});
+      reel.addEventListener('scroll',function(){var w=reel.clientWidth,i=Math.round(Math.abs(reel.scrollLeft)/w);if(i!==cur&&i<photos.length){cur=i;mark();}},{passive:true});
+      add(gal,cnt,pv,nx);page.appendChild(thumbs);mark();
+    }
+
+    var cols=el('div','cols'),main=el('article'),side=el('aside','book');side.id='book';
+    /* العنوان والمواصفات */
+    add(main,el('h1',null,u.title),el('div','where','حي '+where+'، جدة'));
+    var specs=el('div','specs');
+    [TYPE[u.unit_type],u.beds+(u.beds===1?' غرفة نوم':' غرف نوم'),u.baths+(u.baths===1?' دورة مياه':' دورات مياه'),u.area_m2?u.area_m2+' م²':null,u.furnished?'مفروشة':'غير مفروشة'].forEach(function(t){if(t)specs.appendChild(el('span','tag',t));});
+    main.appendChild(specs);
+
+    var sp=el('section','sec');sp.appendChild(el('h2',null,'السعر والمدة'));
+    var pr=el('div','price');add(pr,el('span','num',fmt(u.monthly_price)),document.createTextNode(' ريال '),el('small',null,'في الشهر'));sp.appendChild(pr);
+    var inc=el('div','inc');(u.price_includes||[]).forEach(function(x){inc.appendChild(el('span',null,'يشمل: '+x));});(u.price_excludes||[]).forEach(function(x){inc.appendChild(el('span','no','لا يشمل: '+x));});
+    if(inc.firstChild)sp.appendChild(inc);
+    var t=el('p','hint','مدة الإيجار من '+months(u.min_months||1)+' إلى '+months(u.max_months||12)+(u.available_from?'، متاحة من '+day(u.available_from):'')+'. العقد يوثق عبر شبكة إيجار.');t.style.marginTop='10px';sp.appendChild(t);
+    main.appendChild(sp);
+
+    if(u.description){var sd=el('section','sec');add(sd,el('h2',null,'وصف الوحدة'),el('p','desc',u.description));main.appendChild(sd);}
+
+    /* بيانات الإعلان والترخيص */
+    var sl=el('section','sec'),dl=el('dl'),a=u.advertiser||{};
+    sl.appendChild(el('h2',null,'بيانات الإعلان والمعلن'));
+    function row(k,v,num){if(v==null||v==='')return;var dd=el('dd',num?'num':null,v);if(num)dd.style.textAlign='right';add(dl,el('dt',null,k),dd);}
+    row('رقم ترخيص الإعلان العقاري',u.ad_license_number,true);
+    if(u.ad_license_number)row('انتهاء ترخيص الإعلان',day(u.ad_license_expiry));
+    row('المعلن',a.platform?'شهري ستاي (مؤسسة لمعة الالماس التجارية)':a.name);
+    row('صفة المعلن',a.capacity==='owner'?'مالك':'وسيط عقاري مرخص');
+    row('رقم رخصة فال',a.fal_license,true);
+    row('نوع العقار',TYPE[u.unit_type]);
+    row('الغرض','إيجار شهري سكني');
+    row('الموقع','حي '+where+'، جدة');
+    row('رقم الإعلان في المنصة',String(u.id),true);
+    if(u.published_at)row('تاريخ النشر',day(u.published_at));
+    sl.appendChild(dl);
+    if(u.ad_license_number){var v=el('a','verify','تحقق من الترخيص في موقع الهيئة العامة للعقار ‹');v.href=u.ad_license_link||REGA;v.target='_blank';v.rel='noopener';sl.appendChild(v);}
+    main.appendChild(sl);
+    var rp=el('button','report','بلّغ عن هذا الإعلان');rp.type='button';rp.onclick=function(){reportSheet(u);};main.appendChild(rp);
+
+    /* طلب الاستئجار */
+    buildForm(side,u,where);
+    add(cols,main,side);page.appendChild(cols);
+    var dock=el('div','dock'),dp=el('div'),db=el('a','btn btn-main','اطلب استئجار');
+    add(dp,el('b','num',fmt(u.monthly_price)+' ريال'),el('small',null,'في الشهر'));db.href='#book';
+    db.onclick=function(e){e.preventDefault();side.scrollIntoView({behavior:'smooth',block:'start'});};
+    add(dock,dp,db);document.body.appendChild(dock);
+  }
+
+  function buildForm(box,u,where){
+    box.textContent='';box.appendChild(el('h2',null,'طلب استئجار'));
+    var name=el('input','in');name.id='qName';name.placeholder='اسمك الكريم';name.autocomplete='name';
+    var ph=el('input','in ltr');ph.id='qPhone';ph.inputMode='tel';ph.placeholder='05XXXXXXXX';ph.autocomplete='tel';ph.style.textAlign='right';
+    var date=el('input','in');date.id='qDate';date.type='date';date.min=new Date(Date.now()+3*3600*1000).toISOString().slice(0,10);
+    var mo=el('select','in');mo.id='qMonths';var lo=u.min_months||1,hi=u.max_months||12;
+    for(var m=lo;m<=hi;m++){var o=el('option',null,months(m));o.value=m;mo.appendChild(o);}
+    mo.value=String(Math.min(hi,Math.max(lo,3)));
+    var fp=field('رقم الجوال',ph,'10 خانات تبدأ بـ05');
+    var go=el('button','btn btn-main block','أرسل طلب الاستئجار');go.type='button';go.disabled=true;
+    var row=el('div','row2');add(row,field('تاريخ السكن',date),field('المدة',mo));
+    var err=el('div','err');err.setAttribute('role','alert');
+    add(box,field('الاسم (اختياري)',name),fp,row,go,err,el('p','note','نرد عليك خلال 24 ساعة، والعقد يوثق إلكترونيًا عبر إيجار. بدون أي دفع الآن.'));
+    phoneInput(ph,fp.hint,function(v){go.disabled=!v;});
+    go.onclick=function(){
+      if(!vph(ph.value))return;go.disabled=true;go.textContent='جارٍ الإرسال...';err.textContent='';
+      var ref='RQ-'+Date.now().toString().slice(-6);
+      fetch('/api/unit-inquiries',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({listing_id:u.id,name:name.value.trim()||null,phone:ph.value,move_in:date.value||null,months:+mo.value,note:'ref:'+ref})})
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)throw new Error(j.error||'');
+        done(box,u,ref,{phone:ph.value,date:date.value,months:mo.value});});})
+      .catch(function(e){go.disabled=false;go.textContent='أرسل طلب الاستئجار';err.textContent=e.message||'ما وصل طلبك. تأكد من اتصالك وحاول مرة ثانية.';});
+    };
+  }
+  function done(box,u,ref,q){
+    box.textContent='';var d=el('div','done');
+    var wa=el('a','btn wa','كلمنا واتساب الآن');wa.target='_blank';wa.rel='noopener';
+    wa.href='https://wa.me/'+WA+'?text='+encodeURIComponent('مرحبا شهري ستاي، أرسلت طلب استئجار رقم '+ref+' للوحدة: '+u.title);
+    var pdf=el('button','btn btn-dark block','حمّل إيصال الطلب (PDF)');pdf.type='button';pdf.style.marginTop='8px';
+    pdf.onclick=function(){receipt(u,ref,q);};
+    add(d,el('b',null,'وصلنا طلبك'),el('div','ref num',ref),el('p',null,'نتواصل معك خلال 24 ساعة لتنسيق المعاينة وتوثيق العقد.'),wa,pdf);
+    box.appendChild(d);box.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function receipt(u,ref,q){var w=window.open('','_blank');if(!w)return;
+    w.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال طلب استئجار '+ref+'</title><style>body{font-family:\'IBM Plex Sans Arabic\',Tahoma;padding:34px;color:#13202E}h1{font-size:20px;color:#0D1B2A;border-bottom:3px solid #17C9A9;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:14px}td{padding:9px 6px;border-bottom:1px solid #E5EEEA;font-size:13.5px}td:first-child{color:#5B6B7A;width:38%}.f{margin-top:26px;font-size:11px;color:#6B7B8A;line-height:1.9}</style></head><body>'
+      +'<h1>شهري ستاي | SHAHRI STAY، إيصال طلب استئجار</h1><table>'
+      +'<tr><td>رقم الطلب</td><td><b>'+ref+'</b></td></tr><tr><td>الوحدة</td><td>'+esc(u.title)+'</td></tr>'
+      +(u.ad_license_number?'<tr><td>رقم ترخيص الإعلان</td><td>'+esc(u.ad_license_number)+'</td></tr>':'')
+      +'<tr><td>السعر الشهري</td><td>'+fmt(u.monthly_price)+' ريال</td></tr><tr><td>تاريخ السكن</td><td>'+(q.date||'غير محدد')+'</td></tr>'
+      +'<tr><td>المدة</td><td>'+q.months+' شهر</td></tr><tr><td>الجوال</td><td>'+esc(q.phone)+'</td></tr>'
+      +'<tr><td>تاريخ الطلب</td><td>'+new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')+'</td></tr></table>'
+      +'<p class="f">هذا إيصال استلام طلب وليس عقدًا. نرد خلال 24 ساعة، والعقد يوثق إلكترونيًا عبر إيجار.<br>شهري ستاي، مؤسسة لمعة الالماس التجارية، الرقم الموحد 7021499962<br>واتساب 0504627929، shahristay.sa</p>'
+      +'<scr'+'ipt>setTimeout(function(){window.print()},400)</scr'+'ipt></body></html>');w.document.close();}
+
+  /* البلاغ عن الإعلان */
+  function closeSheet(){layer.textContent='';document.body.style.overflow='';}
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();});
+  function reportSheet(u){
+    closeSheet();var veil=el('div','veil'),box=el('div','sheet'),h=el('h3'),x=el('button','x','×');x.type='button';x.setAttribute('aria-label','إغلاق');x.onclick=closeSheet;
+    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','بلاغ عن الإعلان');
+    add(h,el('span',null,'بلاغ عن الإعلان'),x);box.appendChild(h);
+    var why=el('select','in');why.id='rWhy';REASONS.forEach(function(r){var o=el('option',null,r[1]);o.value=r[0];why.appendChild(o);});
+    var det=el('textarea','in');det.id='rDet';det.placeholder='اكتب ما لاحظته في الإعلان';
+    var ph=el('input','in ltr');ph.id='rPhone';ph.inputMode='tel';ph.placeholder='05XXXXXXXX';ph.style.textAlign='right';
+    var go=el('button','btn btn-main block','أرسل البلاغ');go.type='button';var err=el('div','err');err.setAttribute('role','alert');
+    add(box,field('سبب البلاغ',why),field('التفاصيل',det),field('جوالك (اختياري)',ph,'نتواصل معك عند الحاجة فقط.'),go,err);
+    phoneInput(ph,null,null);
+    go.onclick=function(){
+      if(ph.value&&!vph(ph.value)){err.textContent='رقم الجوال غير صحيح';return;}
+      go.disabled=true;err.textContent='';
+      fetch('/api/listing-reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({listing_id:u.id,reason:why.value,details:det.value.trim()||null,phone:ph.value||null})})
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)throw new Error(j.error||'');closeSheet();toast('وصل بلاغك، نراجعه خلال 3 أيام عمل');});})
+      .catch(function(e){go.disabled=false;err.textContent=e.message||'تعذر الإرسال، حاول مرة ثانية';});
+    };
+    veil.appendChild(box);veil.addEventListener('click',function(e){if(e.target===veil)closeSheet();});
+    layer.appendChild(veil);document.body.style.overflow='hidden';
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة المعلنين | شهري ستاي</title>
+<meta name="description" content="بوابة المعلنين في شهري ستاي: سجّل حسابك كمالك أو وسيط عقاري مرخص، وأضف إعلان وحدتك للإيجار الشهري في جدة برقم ترخيص الإعلان العقاري.">
+<link rel="icon" href="/img/mark.png">
+<link href="/fonts/plex.css" rel="stylesheet">
+<link href="/site.css" rel="stylesheet">
+<style>
+/* الدخول والتسجيل */
+.auth{background:var(--navy);flex:1;padding:34px 0 60px;color:#fff}
+.auth .cols{display:grid;grid-template-columns:1fr 440px;gap:40px;align-items:start}
+.auth h1{font-size:clamp(30px,7.6vw,52px);line-height:1.3;font-weight:700}
+.auth h1 span{display:block;color:var(--mint)}
+.auth .lead{color:#B9C6D2;font-size:15.5px;margin-top:10px;max-width:460px}
+.how{list-style:none;margin-top:22px;counter-reset:s}
+.how li{position:relative;padding:12px 44px 12px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px;color:#D5E0E8;counter-increment:s}
+.how li:before{content:counter(s);position:absolute;right:0;top:12px;width:30px;height:30px;border-radius:50%;background:rgba(46,230,195,.14);color:var(--mint);font-weight:700;display:grid;place-items:center;font-size:14px}
+.how b{display:block;color:#fff;font-size:15.5px}
+.card{background:#fff;color:var(--ink);border-radius:26px;padding:22px 20px}
+.seg{display:flex;gap:4px;background:var(--paper);border-radius:14px;padding:4px;margin-bottom:16px}
+.seg button{flex:1;border:none;background:none;font-weight:700;font-size:14.5px;color:var(--sub);padding:10px;border-radius:11px}
+.seg button[aria-selected=true]{background:var(--navy);color:#fff}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:11px 8px;font-weight:700;font-size:14px;color:var(--sub);line-height:1.5}
+.pick button small{display:block;font-weight:500;font-size:11.5px}
+.pick button[aria-pressed=true]{border-color:var(--teal);background:var(--goodbg);color:var(--good)}
+
+/* اللوحة */
+.hero2{background:var(--navy);color:#fff;padding:22px 0 60px}
+.hero2 .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hero2 h1{font-size:22px;line-height:1.4}
+.hero2 h1 small{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.62)}
+.board{margin-top:-40px;padding-bottom:70px}
+.banner{border-radius:18px;padding:13px 16px;font-size:14px;font-weight:600;margin-bottom:12px;line-height:1.8}
+.banner.warn{background:var(--warnbg);color:var(--warn)}
+.banner.bad{background:var(--badbg);color:var(--bad)}
+.banner.ok{background:var(--goodbg);color:var(--good)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px}
+.stat{background:#fff;border-radius:18px;padding:13px 14px}
+.stat .k{font-size:12.5px;color:var(--sub);font-weight:600}
+.stat .v{font-size:25px;font-weight:700;color:var(--navy);line-height:1.3}
+.head{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 12px;gap:10px}
+.head h2{font-size:19px;color:var(--navy)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.ad{background:#fff;border-radius:22px;overflow:hidden;min-width:0}
+.ad .pic{position:relative;aspect-ratio:16/9;background:var(--navy);display:grid;place-items:center;color:rgba(255,255,255,.55);font-size:13px}
+.ad .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ad .pic .tag{position:absolute;top:10px;inset-inline-start:10px}
+.ad .body{padding:14px 16px 16px}
+.ad h3{font-size:16px;line-height:1.5;color:var(--navy);overflow-wrap:anywhere}
+.ad .meta{font-size:13px;color:var(--sub)}
+.ad .amount{font-weight:700;font-size:18px;color:var(--navy);margin-top:4px}
+.ad .amount small{font-size:12.5px;font-weight:500;color:var(--sub)}
+.ad .why{background:var(--badbg);color:var(--bad);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;margin-top:10px}
+.ad .todo{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;margin-top:10px}
+.act{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.act .btn{flex:1 1 auto;padding:10px 8px;font-size:13.5px;border-radius:12px}
+.empty{background:#fff;border-radius:22px;padding:44px 20px;text-align:center;color:var(--sub)}
+.empty b{display:block;color:var(--navy);font-size:19px;margin-bottom:4px}
+.empty .btn{margin-top:14px}
+
+/* محرر الإعلان */
+.editor{max-width:680px;margin:-40px auto 0;padding:0 16px 80px;width:100%}
+.steps{display:flex;gap:6px;background:#fff;border-radius:99px;padding:6px;box-shadow:0 6px 24px rgba(13,27,42,.08);margin-bottom:14px}
+.steps button{flex:1;border:none;background:none;border-radius:99px;padding:9px 4px;font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+.steps button[aria-current=step]{background:var(--navy);color:#fff}
+.steps button.done{color:var(--good)}
+.steps button[disabled]{cursor:default;opacity:.55}
+.pane{background:#fff;border-radius:24px;padding:22px 18px}
+.pane h2{font-size:19px;color:var(--navy);margin-bottom:2px}
+.pane .sub{color:var(--sub);font-size:13.5px;margin-bottom:16px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:600;color:var(--sub)}
+.opts button[aria-pressed=true]{background:var(--goodbg);border-color:var(--teal);color:var(--good)}
+.opts.no button[aria-pressed=true]{background:var(--warnbg);border-color:var(--lamp);color:var(--warn)}
+.foot{display:flex;gap:10px;margin-top:18px}
+.foot .btn{flex:1}
+.info{background:var(--paper);border-radius:16px;padding:13px 15px;font-size:13.5px;color:var(--sub);margin-bottom:16px;line-height:1.9}
+.info b{color:var(--navy)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.ph{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .tag{position:absolute;top:6px;inset-inline-start:6px}
+.ph .tools{position:absolute;bottom:6px;right:6px;left:6px;display:flex;gap:4px}
+.ph .tools button{flex:1;border:none;border-radius:9px;background:rgba(13,27,42,.82);color:#fff;font-size:11.5px;font-weight:700;padding:5px 2px}
+.addph{aspect-ratio:4/3;border-radius:16px;border:2px dashed var(--teal);background:var(--goodbg);color:var(--good);font-weight:700;font-size:14px;line-height:1.6}
+.sum{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.sum li{list-style:none;display:flex;gap:8px;align-items:baseline;font-size:14px;padding:4px 0}
+.sum li i{font-style:normal;font-weight:700;width:20px;text-align:center}
+.sum li.y i{color:var(--good)}.sum li.n{color:var(--bad)}.sum li.n i{color:var(--bad)}
+.urow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 0 14px;margin-bottom:14px;border-bottom:1.5px solid var(--line)}
+.urow b{display:block;font-size:15px}
+.urow span{font-size:13px;color:var(--sub)}
+@media(max-width:860px){.auth .cols{grid-template-columns:1fr;gap:24px}.stats{grid-template-columns:1fr 1fr}.top a.lnk.opt{display:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/img/mark.png" alt=""><span><b>شهري ستاي</b><small>بوابة المعلنين</small></span></a>
+  <a class="lnk" href="/app">الوحدات</a>
+  <button class="btn btn-soft hidden" id="acct" type="button">حسابي</button>
+</div></div>
+
+<div id="root" style="flex:1;display:flex;flex-direction:column"></div>
+
+<footer>
+  <img src="/img/mark.png" alt="شهري ستاي">
+  <div class="flinks"><a href="/">الرئيسية</a><a href="/app">الوحدات</a><a href="/privacy">سياسة الخصوصية</a><a href="/terms">الشروط والأحكام</a><a href="/ip">الملكية الفكرية</a><a href="/complaints">الشكاوى</a></div>
+  شهري ستاي | SHAHRI STAY، علامة تابعة لمؤسسة لمعة الالماس التجارية<br>
+  الرقم الموحد 7021499962، الرقم الضريبي 310861976100003<br>
+  وسيط عقاري مرخص، رخصة فال 1200018629<br>
+  للتواصل: <a href="tel:+966504627929" dir="ltr">0504627929</a>، <a href="https://wa.me/966504627929" target="_blank" rel="noopener">واتساب</a><br>جدة، المملكة العربية السعودية © 2026
+</footer>
+<div id="layer"></div>
+<script src="/advertiser.js"></script>
+</body>
+</html>
