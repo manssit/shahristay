@@ -229,3 +229,14 @@ alter table listings add column if not exists units_count int;
 alter table listings add column if not exists video_url text;
 alter table listings add column if not exists seed_key text;
 create unique index if not exists listings_seed_key_idx on listings (seed_key) where seed_key is not null;
+
+-- رموز استعادة كلمة مرور الإدارة (تُرسل إلى تيليجرام المربوط)
+create table if not exists admin_resets (
+  id bigint generated always as identity primary key,
+  user_id bigint not null references admin_users(id) on delete cascade,
+  code_hash text not null,
+  tries int not null default 0,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz default now()
+);

@@ -782,6 +782,31 @@
       $('pw').value = ''; S.tab = 'home'; loadAll();
     }).catch(function () { $('enter').disabled = false; $('err').textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
   });
+  /* نسيت كلمة المرور */
+  (function () {
+    var step = 1;
+    function mode(reset) { $('login').classList.toggle('hidden', reset); $('reset').classList.toggle('hidden', !reset); }
+    function setStep(n) { step = n; $('rsStep2').classList.toggle('hidden', n === 1); $('rsEm').readOnly = n === 2; $('rsGo').textContent = n === 1 ? 'أرسل الرمز' : 'غيّر كلمة المرور';
+      $('rsHint').textContent = n === 1 ? 'اكتب بريدك، ونرسل رمز تحقق من 6 أرقام إلى تيليجرام المربوط بتنبيهات المنصة.' : 'إذا كان البريد مسجلاً فقد وصلك الرمز على تيليجرام. اكتبه مع كلمة المرور الجديدة.'; }
+    $('forgot').onclick = function () { $('rsEm').value = $('em').value; $('rsErr').textContent = ''; setStep(1); mode(true); };
+    $('rsBack').onclick = function () { mode(false); };
+    $('rsCode').addEventListener('input', function () { this.value = this.value.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, '').slice(0, 6); });
+    $('reset').addEventListener('submit', function (e) {
+      e.preventDefault(); $('rsErr').textContent = '';
+      if (step === 2) {
+        if ($('rsCode').value.length !== 6) { $('rsErr').textContent = 'الرمز 6 أرقام'; return; }
+        if ($('rsPw').value.length < 10) { $('rsErr').textContent = 'كلمة المرور الجديدة 10 أحرف على الأقل'; return; }
+      }
+      $('rsGo').disabled = true;
+      var call = step === 1 ? api('/api/admin/forgot', { email: $('rsEm').value }) : api('/api/admin/reset', { email: $('rsEm').value, code: $('rsCode').value, password: $('rsPw').value });
+      call.then(function (r) {
+        $('rsGo').disabled = false;
+        if (!r.ok) { $('rsErr').textContent = (r.body && r.body.error) || 'تعذر التنفيذ'; return; }
+        if (step === 1) { setStep(2); $('rsCode').focus(); return; }
+        $('em').value = $('rsEm').value; $('rsCode').value = ''; $('rsPw').value = ''; mode(false); $('err').textContent = ''; toast('تم تغيير كلمة المرور، سجّل دخولك');
+      }).catch(function () { $('rsGo').disabled = false; $('rsErr').textContent = 'تعذر الاتصال، حاول مرة ثانية'; });
+    });
+  })();
   $('acct').onclick = accountSheet;
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('board').classList.contains('hidden') && !$('layer').firstChild) loadAll(); });
   loadAll();

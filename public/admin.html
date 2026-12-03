@@ -135,6 +135,7 @@ nav button[aria-selected=true]{background:var(--navy);color:#fff}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:99px;padding:10px 20px;font-size:14px;font-weight:600;z-index:30;max-width:90vw;text-align:center}
 @media (min-width:640px){.veil{align-items:center}.sheet{border-radius:26px}}
 @media (prefers-reduced-motion:no-preference){.card,.tile{transition:opacity .2s,border-color .2s}}
+.linkbtn{background:none;border:0;color:var(--sub,#5b6b7a);font:inherit;font-size:13.5px;font-weight:600;text-decoration:underline;cursor:pointer;margin-top:14px;padding:6px 0;display:block;width:100%;text-align:center}
 </style>
 </head>
 <body>
@@ -149,6 +150,22 @@ nav button[aria-selected=true]{background:var(--navy);color:#fff}
     <input class="in ltr" type="password" id="pw" name="password" autocomplete="current-password" required>
     <button class="btn" id="enter" type="submit" style="margin-top:14px">دخول</button>
     <div class="err" id="err" role="alert"></div>
+    <button type="button" class="linkbtn" id="forgot">نسيت كلمة المرور؟</button>
+  </form>
+  <form id="reset" class="hidden" autocomplete="off">
+    <h1>استعادة كلمة المرور<span>شهري ستاي</span></h1>
+    <p id="rsHint">اكتب بريدك، ونرسل رمز تحقق من 6 أرقام إلى تيليجرام المربوط بتنبيهات المنصة.</p>
+    <div class="f"><label for="rsEm">البريد الإلكتروني</label>
+    <input class="in ltr" type="email" id="rsEm" autocomplete="username" inputmode="email" required></div>
+    <div id="rsStep2" class="hidden">
+      <div class="f"><label for="rsCode">رمز التحقق</label>
+      <input class="in ltr" id="rsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
+      <label for="rsPw">كلمة المرور الجديدة</label>
+      <input class="in ltr" type="password" id="rsPw" autocomplete="new-password" minlength="10" placeholder="10 أحرف على الأقل">
+    </div>
+    <button class="btn" id="rsGo" type="submit" style="margin-top:14px">أرسل الرمز</button>
+    <div class="err" id="rsErr" role="alert"></div>
+    <button type="button" class="linkbtn" id="rsBack">رجوع لتسجيل الدخول</button>
   </form>
 </div>
 

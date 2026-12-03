@@ -368,6 +368,51 @@ async function adminApi(req, res, pathname) {
     pool.query('update admin_users set last_login = now() where id = $1', [r.rows[0].id]).catch(() => {});
     return json(res, 200, { ok: true, user: publicUser(r.rows[0]) });
   }
+  /* نسيت كلمة المرور: رمز من 6 أرقام يصل إلى محادثة تيليجرام المربوطة بالمنصة، صالح 15 دقيقة ولمرة واحدة */
+  if (pathname === '/api/admin/forgot' && post) {
+    const gate = loginBlocked(req);
+    if (gate.blocked) return json(res, 429, { error: 'محاولات كثيرة، حاول بعد ربع ساعة' });
+    gate.fail();
+    if (!process.env.TELEGRAM_BOT_TOKEN || !tgChat) return json(res, 400, { error: 'الاستعادة غير متاحة لأن تنبيهات تيليجرام غير مربوطة. تواصل مع مسؤول المنصة.' });
+    const b = await readJson(req);
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    const r = await pool.query('select id::int as id, name from admin_users where email = $1 and active', [email]);
+    if (r.rowCount) {
+      const recent = await pool.query("select 1 from admin_resets where user_id = $1 and created_at > now() - interval '60 seconds'", [r.rows[0].id]);
+      if (!recent.rowCount) {
+        const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+        await pool.query('update admin_resets set used_at = now() where user_id = $1 and used_at is null', [r.rows[0].id]);
+        await pool.query("insert into admin_resets (user_id, code_hash, expires_at) values ($1, $2, now() + interval '15 minutes')", [r.rows[0].id, sign('reset.' + r.rows[0].id + '.' + code)]);
+        try {
+          await tg('sendMessage', { chat_id: tgChat, text: ['رمز استعادة كلمة المرور للوحة شهري ستاي', 'الحساب: ' + r.rows[0].name, 'الرمز: ' + code, 'صالح 15 دقيقة ولمرة واحدة. إذا لم تطلبه تجاهل هذه الرسالة.'].join('\n') });
+        } catch (e) { console.error('[auth] reset code:', e.message); return json(res, 502, { error: 'تعذر إرسال الرمز عبر تيليجرام، حاول بعد قليل' }); }
+      }
+    }
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/admin/reset' && post) {
+    const gate = loginBlocked(req);
+    if (gate.blocked) return json(res, 429, { error: 'محاولات كثيرة، حاول بعد ربع ساعة' });
+    const b = await readJson(req);
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    const code = String(b.code || '').replace(/\D/g, '');
+    if (!strong(b.password)) return json(res, 400, { error: 'كلمة المرور الجديدة 10 أحرف على الأقل' });
+    const r = await pool.query(
+      `select t.id, t.code_hash, u.id::int as user_id from admin_resets t join admin_users u on u.id = t.user_id
+       where u.email = $1 and u.active and t.used_at is null and t.expires_at > now() and t.tries < 5 order by t.id desc limit 1`, [email]);
+    const want = r.rowCount ? r.rows[0].code_hash : sign('reset.none');
+    const got = sign('reset.' + (r.rowCount ? r.rows[0].user_id : 0) + '.' + code);
+    const ok = r.rowCount && code.length === 6 && crypto.timingSafeEqual(Buffer.from(want), Buffer.from(got));
+    if (!ok) {
+      gate.fail();
+      if (r.rowCount) await pool.query('update admin_resets set tries = tries + 1 where id = $1', [r.rows[0].id]);
+      return json(res, 400, { error: 'الرمز غير صحيح أو انتهت صلاحيته' });
+    }
+    await pool.query('update admin_users set pass = $1 where id = $2', [await hashPassword(b.password), r.rows[0].user_id]);
+    await pool.query('update admin_resets set used_at = now() where user_id = $1 and used_at is null', [r.rows[0].user_id]);
+    notify(['تم تغيير كلمة مرور لوحة الإدارة عبر رمز الاستعادة']);
+    return json(res, 200, { ok: true });
+  }
   if (pathname === '/api/admin/logout' && post) {
     res.setHeader('Set-Cookie', cookie('x', 0));
     return json(res, 200, { ok: true });
