@@ -15,8 +15,9 @@ button{cursor:pointer}
 .top .wrap{display:flex;align-items:center;gap:6px;height:58px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-inline-end:auto}
 .brand img{height:30px;width:auto}
-.brand b{color:#fff;font-size:15px;line-height:1.3;display:block}
-.brand small{display:block;color:#8FD9C9;font-size:9px;letter-spacing:2px;line-height:1}
+.brand span{display:flex;flex-direction:column}
+.brand b{color:#fff;font-size:15px;line-height:1.55;display:block;white-space:nowrap}
+.brand small{display:block;color:#8FD9C9;font-size:9px;letter-spacing:2px;line-height:1.3;margin-top:1px;white-space:nowrap}
 .top a.lnk{color:#D5E0E8;text-decoration:none;font-weight:600;font-size:13.5px;padding:8px 10px;border-radius:10px;white-space:nowrap}
 .top a.lnk:hover{color:#fff}
 .btn{display:inline-block;border:none;font-weight:700;border-radius:14px;text-decoration:none;text-align:center;transition:transform .15s;line-height:1.6}
@@ -33,10 +34,22 @@ label{display:block;font-weight:600;font-size:13.5px;margin-bottom:5px}
 .in{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 13px;font-size:16px;background:#fff;appearance:none;-webkit-appearance:none;min-width:0}
 .in:focus{border-color:var(--teal);outline:none}
 textarea.in{min-height:110px;resize:vertical;line-height:1.7}
-select.in{background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:18px 55%,12px 55%;background-size:6px 6px;background-repeat:no-repeat;padding-inline-end:34px}
+select.in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5l5 5 5-5' fill='none' stroke='%235B6B7A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-position:left 12px center;background-size:18px;background-repeat:no-repeat;padding-inline-end:38px;cursor:pointer;text-overflow:ellipsis}
+html[dir=ltr] select.in{background-position:right 12px center}
+.in{min-height:50px}
+/* حقل التاريخ: نص إرشادي وأيقونة موحدة في كل المتصفحات، والضغط على أي جزء يفتح التقويم */
+.datebox{position:relative}
+.datebox .in{display:block;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%235B6B7A' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='3' y='4.5' width='14' height='12.5' rx='2.5'/%3E%3Cpath d='M3 8.5h14M7 2.8v3M13 2.8v3'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-size:19px;background-position:left 12px center;padding-inline-end:40px;text-align:start;direction:inherit;line-height:1.5}
+html[dir=ltr] .datebox .in{background-position:right 12px center}
+.datebox .in.empty{color:transparent}
+.datebox .in::-webkit-date-and-time-value{text-align:start;min-height:1.5em}
+.datebox .in::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.datebox .ph{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:#9AA7B2;font-size:15.5px;pointer-events:none;white-space:nowrap}
+.datebox .in:not(.empty)+.ph{display:none}
 .in.ltr{direction:ltr;text-align:left}
 .f{margin-bottom:14px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row2>*{min-width:0}
 .hint{font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.7}
 .hint.ok{color:var(--good);font-weight:600}
 .hint.no{color:var(--bad);font-weight:600}

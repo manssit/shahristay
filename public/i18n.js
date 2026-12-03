@@ -23,6 +23,10 @@
     b.onclick = function () { setLang(EN ? 'ar' : 'en'); };
     var cta = bar.querySelector('.btn, button'); cta ? bar.insertBefore(b, cta) : bar.appendChild(b);
   }
+  /* الشريط العلوي على الشاشات الضيقة: مساحات أصغر حتى لا تتداخل العناصر مع زر اللغة */
+  var tight = document.createElement('style');
+  tight.textContent = '@media(max-width:430px){.top a.lnk{padding:8px 5px!important;font-size:13px!important}.top .btn{padding:8px 11px!important;font-size:12px!important}#ssLang{padding:4px 9px!important;font-size:12px!important}.top img{height:26px!important}.top .wrap{gap:3px!important}.top b{font-size:14px!important}}';
+  document.head.appendChild(tight);
   if (!EN) { document.addEventListener('DOMContentLoaded', addToggle); return; }
 
   root.lang = 'en'; root.dir = 'ltr'; root.classList.add('en');
@@ -33,7 +37,6 @@
     'html.en .top b{white-space:nowrap}@media(max-width:560px){html.en .top .name small,html.en .top .brand small{display:none}}' +
     'html.en dd{text-align:left!important}' +
     'html.en .sheet .x{left:auto;right:16px}html.en .sheet h2{padding-left:0;padding-right:44px}' +
-    'html.en select.in{background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%}' +
     'html.en .how li{padding:12px 0 12px 44px}html.en .how li:before{right:auto;left:0}' +
     'html.en .track,html.en .fan{direction:rtl}' +
     'html.en .gal .nav.p{right:auto;left:12px}html.en .gal .nav.n{left:auto;right:12px}html.en .gal .cnt{left:auto;right:14px}' +
@@ -161,6 +164,7 @@
     'حساب معتمد': 'Approved account', 'حفظ': 'Save', 'الاسم': 'Name', 'لتعديل الرخصة تواصل مع إدارة المنصة.': 'To change the licence, contact the platform team.', 'كلمة المرور الحالية': 'Current password', 'اتركها فارغة إذا لا تريد تغيير كلمة المرور.': 'Leave empty if you do not want to change your password.',
     'كلمة المرور الجديدة': 'New password', 'تم تغيير كلمة المرور': 'Password changed', 'تم الحفظ': 'Saved', 'تسجيل الخروج': 'Log out',
 
+    'اختر التاريخ': 'Select a date',
     /* الخريطة والأحياء */
     'قائمة': 'List', 'خريطة': 'Map', 'طريقة العرض': 'View', 'موقع الحي': 'District location', 'تصفح على الخريطة': 'Browse on the map', 'تعذر تحميل الخريطة': 'Could not load the map', 'جرّب عرض القائمة.': 'Try the list view.',
     'اختر الحي من القائمة': 'Choose the district from the list', 'ابحث باسم الحي واختره': 'Search by district name and select it', 'اختر من قائمة أحياء جدة.': 'Choose from the list of Jeddah districts.',

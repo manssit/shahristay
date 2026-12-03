@@ -21,8 +21,12 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, ok: r.ok, body: j }; }); });
   }
   function msg(r, fallback) { return (r && r.body && r.body.error) || fallback || 'تعذر التنفيذ، حاول مرة ثانية'; }
+  function dateBox(i) {
+    var b = el('div', 'datebox'), p = el('span', 'ph', 'اختر التاريخ'), s = function () { i.classList.toggle('empty', !i.value); };
+    i.classList.remove('ltr'); i.addEventListener('input', s); i.addEventListener('change', s); s(); add(b, i, p); return b;
+  }
   function field(label, input, hint) {
-    var w = el('div', 'f'), l = el('label', null, label); if (!input.id) input.id = 'i' + Math.random().toString(36).slice(2, 8); l.htmlFor = input.id; add(w, l, input);
+    var w = el('div', 'f'), l = el('label', null, label); if (!input.id) input.id = 'i' + Math.random().toString(36).slice(2, 8); l.htmlFor = input.id; add(w, l, input.type === 'date' ? dateBox(input) : input);
     if (hint) w.appendChild(el('div', 'hint', hint)); return w;
   }
   function input(type, value, opts) {
