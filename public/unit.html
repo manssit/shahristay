@@ -175,6 +175,8 @@ dl>:nth-last-child(-n+2){border-bottom:none}
     sl.appendChild(dl);
     if(u.ad_license_number){var v=el('a','verify','تحقق من الترخيص في موقع الهيئة العامة للعقار ‹');v.href=u.ad_license_link||REGA;v.target='_blank';v.rel='noopener';sl.appendChild(v);}
     main.appendChild(sl);
+    if(u.districts){var sm=el('section','sec'),mh=el('div');sm.appendChild(el('h2',null,'موقع الحي'));sm.appendChild(mh);sm.hidden=true;main.appendChild(sm);
+      var ms=document.createElement('script');ms.src='/map.js';ms.onload=function(){window.ssMap.mini(mh,where).then(function(ok){sm.hidden=!ok;}).catch(function(){});};document.head.appendChild(ms);}
     var rp=el('button','report','بلّغ عن هذا الإعلان');rp.type='button';rp.onclick=function(){reportSheet(u);};main.appendChild(rp);
 
     /* طلب الاستئجار */

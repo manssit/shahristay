@@ -47,6 +47,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .filters select{padding:10px 12px;font-size:14.5px;font-weight:600;border-radius:14px;background:#fff}
 .filters label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:780px){.filters{grid-template-columns:1fr 1fr}.filters .w2{grid-column:span 2}}
+.vt{display:inline-flex;gap:4px;background:#fff;border-radius:14px;padding:4px;margin-bottom:12px}
+.vt button{border:none;background:none;font-family:inherit;font-weight:700;font-size:14px;color:var(--sub);padding:8px 22px;border-radius:11px;cursor:pointer}
+.vt button[aria-pressed=true]{background:var(--navy);color:#fff}
+#mapNote{margin:10px 2px 0;text-align:start}
 .count{font-size:14px;color:var(--sub);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .count button{border:none;background:none;font-family:inherit;font-weight:700;font-size:13.5px;color:#0B7A66;cursor:pointer;text-decoration:underline}
 .count b{color:var(--navy);font-size:17px}
@@ -146,7 +150,10 @@ footer a{color:#5EC8B4}
     <div><label for="fMax">أعلى سعر</label><select id="fMax"><option value="">أي سعر</option><option value="2500">حتى 2,500 ريال</option><option value="3500">حتى 3,500 ريال</option><option value="5000">حتى 5,000 ريال</option><option value="8000">حتى 8,000 ريال</option><option value="12000">حتى 12,000 ريال</option></select></div>
     <div class="w2"><label for="fSort">الترتيب</label><select id="fSort"><option value="new">الأحدث أولًا</option><option value="low">الأقل سعرًا</option><option value="high">الأعلى سعرًا</option></select></div>
   </div>
+  <div class="vt" id="vt" role="group" aria-label="طريقة العرض"><button type="button" data-v="list" aria-pressed="true">قائمة</button><button type="button" data-v="map" aria-pressed="false">خريطة</button></div>
   <div class="count" id="count"></div>
+  <div id="mapHost" hidden></div>
+  <div class="note" id="mapNote" hidden></div>
   <div id="area" class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
 </div></main>
 
@@ -214,8 +221,9 @@ footer a{color:#5EC8B4}
   function where(u){return u.districts?u.districts.name_ar:"جدة";}
   var fD=$("fDist"),fB=$("fBeds"),fF=$("fFurn"),fM=$("fMax"),fS=$("fSort");
   [fD,fB,fF,fM,fS].forEach(function(s){s.onchange=function(){render();sync();};});
-  function sync(){var q=[];if(filter!=="all")q.push("type="+filter);if(fD.value)q.push("district="+encodeURIComponent(fD.value));if(fB.value)q.push("beds="+fB.value);if(fF.value)q.push("furnished="+fF.value);if(fM.value)q.push("max="+fM.value);
+  function sync(){var q=[];if(view==="map")q.push("view=map");if(filter!=="all")q.push("type="+filter);if(fD.value)q.push("district="+encodeURIComponent(fD.value));if(fB.value)q.push("beds="+fB.value);if(fF.value)q.push("furnished="+fF.value);if(fM.value)q.push("max="+fM.value);
     try{history.replaceState(null,"",location.pathname+(q.length?"?"+q.join("&"):""));}catch(e){}}
+  function setViewQuiet(){view="map";[].forEach.call($("vt").children,function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")==="map"));});}
   function reset(){filter="all";fD.value=fB.value=fF.value=fM.value="";buildChips();render();sync();}
   function pass(u){
     if(filter!=="all"&&u.unit_type!==filter)return false;
@@ -224,6 +232,18 @@ footer a{color:#5EC8B4}
     if(fF.value!==""&&(!!u.furnished)!==(fF.value==="1"))return false;
     if(fM.value&&u.monthly_price>+fM.value)return false;
     return true;}
+  /* عرض الخريطة: يحمَّل عند أول استخدام فقط */
+  var view="list",mapHost=$("mapHost"),mapNote=$("mapNote"),map=null,mapLoad=null;
+  [].forEach.call($("vt").children,function(b){b.onclick=function(){setView(b.getAttribute("data-v"));};});
+  function setView(v){view=v==="map"?"map":"list";[].forEach.call($("vt").children,function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")===view));});if(rows.length)render();sync();}
+  function showMap(list){
+    if(!mapLoad)mapLoad=new Promise(function(ok,no){var s=document.createElement("script");s.src="/map.js";s.onload=ok;s.onerror=no;document.head.appendChild(s);})
+      .then(function(){map=window.ssMap.create(mapHost);return map.ready;});
+    mapLoad.then(function(){var off=map.setUnits(list);
+      if(fD.value)map.focus(fD.value);else map.home();
+      mapNote.hidden=!off;if(off)mapNote.textContent=off+(off===1?" وحدة في حي غير محدد على الخريطة، تجدها في عرض القائمة.":" وحدات في أحياء غير محددة على الخريطة، تجدها في عرض القائمة.");
+    }).catch(function(){mapHost.innerHTML='<div class="state"><b>تعذر تحميل الخريطة</b>جرّب عرض القائمة.</div>';});
+  }
   function render(){
     var list=rows.filter(pass);
     if(fS.value==="low")list.sort(function(a,b){return a.monthly_price-b.monthly_price;});
@@ -231,6 +251,8 @@ footer a{color:#5EC8B4}
     var active=filter!=="all"||fD.value||fB.value!==""||fF.value!==""||fM.value;
     count.innerHTML="<span><b>"+list.length+"</b> "+(list.length===1?"وحدة":"وحدات")+" متاحة</span>";
     if(active){var rb=document.createElement("button");rb.type="button";rb.textContent="إلغاء التصفية";rb.onclick=reset;count.appendChild(rb);}
+    if(view==="map"){area.style.display="none";mapHost.hidden=false;showMap(list);return;}
+    area.style.display="";mapHost.hidden=true;mapNote.hidden=true;
     if(!list.length){area.className="";area.innerHTML='<div class="state"><b>ما فيه وحدات تطابق بحثك حاليًا</b>غيّر خيارات التصفية أو شوف كل الوحدات.</div>';return;}
     area.className="grid";area.innerHTML="";
     list.forEach(function(u,i){
@@ -254,7 +276,7 @@ footer a{color:#5EC8B4}
   }
   function buildDistricts(){var seen=[];rows.forEach(function(u){var w=where(u);if(seen.indexOf(w)<0)seen.push(w);});seen.sort();
     seen.forEach(function(w){var o=document.createElement("option");o.value=w;o.textContent="حي "+w;fD.appendChild(o);});
-    var q=new URLSearchParams(location.search),t=q.get("type");
+    var q=new URLSearchParams(location.search),t=q.get("type");if(q.get("view")==="map")setViewQuiet();
     if(t&&TYPE[t])filter=t;if(q.get("district")&&seen.indexOf(q.get("district"))>=0)fD.value=q.get("district");
     if(/^[0-3]$/.test(q.get("beds")||""))fB.value=q.get("beds");if(/^[01]$/.test(q.get("furnished")||""))fF.value=q.get("furnished");
     if(q.get("max")&&fM.querySelector('option[value="'+q.get("max").replace(/\D/g,"")+'"]'))fM.value=q.get("max");}

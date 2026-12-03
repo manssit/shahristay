@@ -1,0 +1,13 @@
+jeddah-districts.json
+
+District names and boundaries of Jeddah, simplified from the open dataset
+"Saudi-Arabia-Regions-Cities-and-Districts" by homaily:
+https://github.com/homaily/Saudi-Arabia-Regions-Cities-and-Districts
+whose data was collected from the Saudi National Address maps (maps.address.gov.sa).
+
+That dataset is licensed under the GNU General Public License, version 2.0.
+This derived data file is distributed under the same licence:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+It is built by tools/build-districts.py in this repository. The licence applies to this
+data file only; it is a separate work from the rest of the website.

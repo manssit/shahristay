@@ -161,6 +161,11 @@
     'حساب معتمد': 'Approved account', 'حفظ': 'Save', 'الاسم': 'Name', 'لتعديل الرخصة تواصل مع إدارة المنصة.': 'To change the licence, contact the platform team.', 'كلمة المرور الحالية': 'Current password', 'اتركها فارغة إذا لا تريد تغيير كلمة المرور.': 'Leave empty if you do not want to change your password.',
     'كلمة المرور الجديدة': 'New password', 'تم تغيير كلمة المرور': 'Password changed', 'تم الحفظ': 'Saved', 'تسجيل الخروج': 'Log out',
 
+    /* الخريطة والأحياء */
+    'قائمة': 'List', 'خريطة': 'Map', 'طريقة العرض': 'View', 'موقع الحي': 'District location', 'تصفح على الخريطة': 'Browse on the map', 'تعذر تحميل الخريطة': 'Could not load the map', 'جرّب عرض القائمة.': 'Try the list view.',
+    'اختر الحي من القائمة': 'Choose the district from the list', 'ابحث باسم الحي واختره': 'Search by district name and select it', 'اختر من قائمة أحياء جدة.': 'Choose from the list of Jeddah districts.',
+    'وحدة في حي غير محدد على الخريطة، تجدها في عرض القائمة.': 'unit is in a district not shown on the map. Find it in the list view.', 'وحدات في أحياء غير محددة على الخريطة، تجدها في عرض القائمة.': 'units are in districts not shown on the map. Find them in the list view.',
+
     /* التحقق من الحقول */
     '10 أرقام تبدأ بـ05': '10 digits starting with 05', 'رقم الجوال يبدأ بـ05': 'Mobile number must start with 05', 'اكتب رقم الجوال': 'Enter your mobile number', 'اكتب رقم رخصة فال': 'Enter your FAL licence number',
     'الاسم بدون أرقام': 'The name cannot contain digits', 'اكتب الاسم الأول واسم العائلة': 'Enter your first and family name', 'البريد يكتب بأحرف إنجليزية': 'Email must use Latin letters', 'البريد بدون مسافات': 'Email cannot contain spaces',
@@ -236,6 +241,7 @@
     [/^كلمة المرور 10 أحرف على الأقل، كتبت (\d+)$/, function (m) { return 'Password must be at least 10 characters. You entered ' + m[1]; }],
     [/^باقي (\d+) من 10 أرقام$/, function (m) { return m[1] + ' of 10 digits left'; }],
     [/^باقي (\d+) من 10 أحرف$/, function (m) { return m[1] + ' more characters needed'; }],
+    [/^(\d+) (وحدة في حي غير محدد على الخريطة، تجدها في عرض القائمة\.|وحدات في أحياء غير محددة على الخريطة، تجدها في عرض القائمة\.)$/, function (m) { return m[1] + ' ' + D[m[2]]; }],
     [/^حسابك موقوف(?:: (.+))?\. تواصل معنا لمعالجة السبب\.$/, function (m) { return 'Your account is suspended' + (m[1] ? ': ' + m[1] : '') + '. Contact us to resolve it.'; }]
   ];
   var AR = /[؀-ۿ]/;
@@ -280,6 +286,10 @@
   function start() {
     document.querySelectorAll('.doc[lang=en]').forEach(function (e) { e.hidden = false; });
     walk(document.body); head(); addToggle(); root.classList.remove('i18n-wait');
+    /* أسماء أحياء جدة بالإنجليزية من ملف الخريطة */
+    fetch('/data/jeddah-districts.json').then(function (r) { return r.json(); }).then(function (j) {
+      j.districts.forEach(function (d) { if (d.k === 'res' && !D.hasOwnProperty(d.ar)) D[d.ar] = d.en; }); walk(document.body);
+    }).catch(function () {});
     new MutationObserver(function (list) {
       for (var i = 0; i < list.length; i++) {
         var m = list[i];

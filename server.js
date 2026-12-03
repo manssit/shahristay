@@ -112,6 +112,18 @@ async function seedUnits(client) {
   return SEED_UNITS.length;
 }
 
+/* أحياء جدة من ملف الخريطة: تضاف مرة واحدة ليختار منها المعلن */
+async function seedDistricts() {
+  try {
+    const file = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'data', 'jeddah-districts.json'), 'utf8'));
+    const names = [...new Set(file.districts.filter((d) => d.k === 'res').map((d) => d.ar))];
+    const r = await pool.query(
+      `insert into districts (city_id, name_ar) select c.id, n from cities c, unnest($1::text[]) n where c.name_ar = 'جدة'
+       on conflict (city_id, name_ar) do nothing`, [names]);
+    if (r.rowCount) console.log('[db] added ' + r.rowCount + ' Jeddah districts');
+  } catch (e) { console.error('[db] districts seed failed:', e.message); }
+}
+
 async function initDb() {
   if (!pool) {
     console.error('[db] DATABASE_URL is not set; the API will answer 503');
@@ -149,6 +161,7 @@ async function initDb() {
       } finally {
         client.release();
       }
+      await seedDistricts();
       await ensureOwner();
       await loadTelegramChat();
       manage.startDigest();
@@ -163,7 +176,7 @@ async function initDb() {
 }
 
 /* ───────── الملفات الثابتة ───────── */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const files = new Map();
 (function load(dir, prefix) {
   for (const name of fs.readdirSync(dir)) {
@@ -172,7 +185,7 @@ const files = new Map();
     const ext = path.extname(name).toLowerCase();
     const raw = fs.readFileSync(full);
     const type = TYPES[ext] || 'application/octet-stream';
-    const compressible = /^(text\/|application\/(javascript|xml|manifest))/.test(type);
+    const compressible = /^(text\/|application\/(javascript|json|xml|manifest))/.test(type);
     const entry = {
       type, raw,
       gz: compressible && raw.length > 1024 ? zlib.gzipSync(raw, { level: 9 }) : null,

@@ -366,14 +366,14 @@
       add(pane, el('h2', null, 'بيانات الوحدة الأساسية'), el('p', 'sub', 'هذه البيانات تظهر في بطاقة الإعلان.'));
       var title = input('text', A.title, { max: 120, placeholder: 'مثال: شقة غرفتين مفروشة قريبة من الكورنيش' });
       var type = select(Object.keys(TYPE).map(function (k) { return [k, TYPE[k]]; }), A.unit_type);
-      var dist = input('text', A.district, { max: 60, placeholder: 'اكتب اسم الحي' }), dl = el('datalist'); dl.id = 'dlist';
+      var dist = input('text', A.district, { max: 60, placeholder: 'ابحث باسم الحي واختره' }), dl = el('datalist'); dl.id = 'dlist';
       S.districts.forEach(function (d) { var o = el('option'); o.value = d; dl.appendChild(o); }); dist.setAttribute('list', 'dlist');
       var price = input('number', A.monthly_price), area = input('number', A.area_m2);
       var beds = select([[0, 'بدون (استوديو)'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6 أو أكثر']], A.beds == null ? 1 : Math.min(6, A.beds));
       var baths = select([[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5 أو أكثر']], A.baths == null ? 1 : Math.min(5, Math.max(1, A.baths)));
       var furn = select([['1', 'مفروشة'], ['0', 'غير مفروشة']], A.furnished === false ? '0' : '1');
       var r1 = el('div', 'row2'), r2 = el('div', 'row2'), r3 = el('div', 'row2');
-      add(r1, field('نوع الوحدة', type), field('الحي (جدة)', dist)); r1.appendChild(dl);
+      add(r1, field('نوع الوحدة', type), field('الحي (جدة)', dist, 'اختر من قائمة أحياء جدة.')); r1.appendChild(dl);
       add(r2, field('السعر الشهري (ريال)', price), field('المساحة (م²)', area));
       add(r3, field('غرف النوم', beds), field('دورات المياه', baths));
       add(pane, field('عنوان الإعلان', title, 'اكتب نوع الوحدة وأهم ميزة وموقعها.'), r1, r2, r3, field('التأثيث', furn));
@@ -381,7 +381,9 @@
         A.title = title.value.trim(); A.unit_type = type.value; A.district = dist.value.trim(); A.monthly_price = price.value; A.area_m2 = area.value || null;
         A.beds = +beds.value; A.baths = +baths.value; A.furnished = furn.value === '1';
         if (A.title.length < 8) return 'اكتب عنوانًا واضحًا للإعلان (8 أحرف على الأقل)';
-        if (!A.district) return 'اكتب اسم الحي';
+        A.district = A.district.replace(/^حي\s+/, '');
+        if (!A.district) return 'اختر الحي';
+        if (S.districts.length && S.districts.indexOf(A.district) < 0) return 'اختر الحي من القائمة';
         if (!(+A.monthly_price > 0)) return 'اكتب السعر الشهري بالريال';
         if (!(+A.area_m2 > 0)) return 'اكتب مساحة الوحدة بالمتر المربع';
         return null;
