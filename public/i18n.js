@@ -109,7 +109,7 @@
     'اضغط زر الواتساب لإرسال طلبك مباشرة، ونرد عليك خلال 24 ساعة.': 'Press the WhatsApp button to send your request directly. We reply within 24 hours.',
 
     /* صفحة الإعلان */
-    'تفاصيل الوحدة | شهري ستاي': 'Unit details | Shahri Stay', 'كل الوحدات ›': '‹ All units', 'السعر والمدة': 'Price & term', 'وصف الوحدة': 'Description', 'بيانات الإعلان والمعلن': 'Ad & advertiser details',
+    'تفاصيل الوحدة | شهري ستاي': 'Unit details | Shahri Stay', 'كل الوحدات ›': '‹ All units', 'السعر والمدة': 'Price & term', 'وصف الوحدة': 'Description', 'فيديو الوحدة': 'Unit video', 'شاهد فيديو الوحدة ‹': 'Watch the unit video ›', 'موقع العقار': 'Property location', 'افتح الموقع في خرائط قوقل': 'Open in Google Maps', 'العقار': 'Property', 'وحدات من هذا النموذج': 'Units of this type', 'بيانات الإعلان والمعلن': 'Ad & advertiser details',
     'رقم ترخيص الإعلان العقاري': 'Real estate ad licence no.', 'انتهاء ترخيص الإعلان': 'Ad licence expiry', 'المعلن': 'Advertiser', 'شهري ستاي (مؤسسة لمعة الالماس التجارية)': 'Shahri Stay (Lamaat Alalmas Trading Est.)',
     'صفة المعلن': 'Advertiser capacity', 'مالك': 'Owner', 'وسيط عقاري مرخص': 'Licensed real estate broker', 'رقم رخصة فال': 'FAL licence no.', 'نوع العقار': 'Property type', 'الغرض': 'Purpose', 'إيجار شهري سكني': 'Monthly residential rental',
     'الموقع': 'Location', 'رقم الإعلان في المنصة': 'Platform ad no.', 'تاريخ النشر': 'Published on', 'تحقق من الترخيص في موقع الهيئة العامة للعقار ‹': 'Verify the licence on the Real Estate General Authority website ›',

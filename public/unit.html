@@ -69,6 +69,7 @@ dl>:nth-last-child(-n+2){border-bottom:none}
 }
 @media(min-width:861px){.reel{aspect-ratio:auto;height:440px}.sk{aspect-ratio:auto;height:440px}}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}.reel{scroll-behavior:auto}}
+.uvid{width:100%;max-height:70vh;border-radius:16px;background:#000;display:block}.mapbtn{display:inline-flex;margin-top:10px}
 </style>
 </head>
 <body>
@@ -171,12 +172,21 @@ dl>:nth-last-child(-n+2){border-bottom:none}
     row('نوع العقار',TYPE[u.unit_type]);
     row('الغرض','إيجار شهري سكني');
     row('الموقع','حي '+where+'، جدة');
+    if(u.property)row('العقار',u.property.name);
+    if(u.units_count>1)row('وحدات من هذا النموذج',String(u.units_count),true);
     row('رقم الإعلان في المنصة',String(u.id),true);
     if(u.published_at)row('تاريخ النشر',day(u.published_at));
     sl.appendChild(dl);
     if(u.ad_license_number){var v=el('a','verify','تحقق من الترخيص في موقع الهيئة العامة للعقار ‹');v.href=u.ad_license_link||REGA;v.target='_blank';v.rel='noopener';sl.appendChild(v);}
     main.appendChild(sl);
-    if(u.districts){var sm=el('section','sec'),mh=el('div');sm.appendChild(el('h2',null,'موقع الحي'));sm.appendChild(mh);sm.hidden=true;main.appendChild(sm);
+    if(u.video_url){var sv=el('section','sec');sv.appendChild(el('h2',null,'فيديو الوحدة'));
+      if(/^\/units\/[a-z0-9-]+\/[a-z0-9-]+\.mp4$/.test(u.video_url)){var vd=el('video','uvid');vd.src=u.video_url;vd.controls=true;vd.preload='none';vd.playsInline=true;if(photos[0])vd.poster=photos[0];sv.appendChild(vd);}
+      else if(/^https:\/\//.test(u.video_url)){var vl=el('a','verify','شاهد فيديو الوحدة ‹');vl.href=u.video_url;vl.target='_blank';vl.rel='noopener';sv.appendChild(vl);}
+      main.appendChild(sv);}
+    if(u.property&&u.property.map_url&&/^https:\/\//.test(u.property.map_url)){var sg=el('section','sec');sg.appendChild(el('h2',null,'موقع العقار'));
+      sg.appendChild(el('p','hint',u.property.name+'، حي '+where));
+      var gm=el('a','btn btn-main mapbtn','افتح الموقع في خرائط قوقل');gm.href=u.property.map_url;gm.target='_blank';gm.rel='noopener';sg.appendChild(gm);main.appendChild(sg);}
+    if(u.districts&&!(u.property&&u.property.map_url)){var sm=el('section','sec'),mh=el('div');sm.appendChild(el('h2',null,'موقع الحي'));sm.appendChild(mh);sm.hidden=true;main.appendChild(sm);
       var ms=document.createElement('script');ms.src='/map.js';ms.onload=function(){window.ssMap.mini(mh,where).then(function(ok){sm.hidden=!ok;}).catch(function(){});};document.head.appendChild(ms);}
     var rp=el('button','report','بلّغ عن هذا الإعلان');rp.type='button';rp.onclick=function(){reportSheet(u);};main.appendChild(rp);
 

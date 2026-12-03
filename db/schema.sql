@@ -212,3 +212,20 @@ alter table listings add column if not exists review_note text;
 alter table listings add column if not exists submitted_at timestamptz;
 create index if not exists listings_advertiser_idx on listings (advertiser_ref);
 alter table listing_reports add column if not exists phone text;
+
+-- العقارات (العمائر والمجمعات) التي تتبع لها الوحدات
+create table if not exists properties (
+  id bigint generated always as identity primary key,
+  slug text not null unique,
+  name text not null,
+  district_id bigint references districts(id),
+  lat double precision, lng double precision,
+  map_url text,
+  total_units int,
+  created_at timestamptz default now()
+);
+alter table listings add column if not exists property_id bigint references properties(id) on delete set null;
+alter table listings add column if not exists units_count int;
+alter table listings add column if not exists video_url text;
+alter table listings add column if not exists seed_key text;
+create unique index if not exists listings_seed_key_idx on listings (seed_key) where seed_key is not null;

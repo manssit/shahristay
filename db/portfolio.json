@@ -1,0 +1,416 @@
+{
+ "properties": [
+  {
+   "slug": "salamah-yamama",
+   "name": "عمارة السلامة، ممشى اليمامة",
+   "district": "السلامة",
+   "total_units": 19,
+   "map_url": "https://maps.app.goo.gl/gSMY7jDZKLYyJVB5A"
+  },
+  {
+   "slug": "salamah-rami",
+   "name": "عمارة السلامة، حديقة رامي",
+   "district": "السلامة",
+   "total_units": 21,
+   "map_url": "https://maps.app.goo.gl/Koi17oew5J1dhii87"
+  },
+  {
+   "slug": "salamah-rami-hotel",
+   "name": "عمارة السلامة الفندقية، حديقة رامي",
+   "district": "السلامة",
+   "total_units": 45,
+   "map_url": "https://maps.app.goo.gl/pqijx4GY1ruxdpQH6"
+  },
+  {
+   "slug": "shati-villas",
+   "name": "فلل وشقق الشاطئ",
+   "district": "الشاطئ",
+   "total_units": null,
+   "map_url": "https://maps.app.goo.gl/vGKSC43uMd7rFv4bA"
+  },
+  {
+   "slug": "zahra-hira",
+   "name": "عمارة الزهراء، شارع حراء",
+   "district": "الزهراء",
+   "total_units": 42,
+   "map_url": "https://maps.app.goo.gl/CnDnUnkoK9KcEC9M8"
+  },
+  {
+   "slug": "rawdah-jasser",
+   "name": "عمارة الروضة، شارع حمد الجاسر",
+   "district": "الروضة",
+   "total_units": null,
+   "map_url": null
+  }
+ ],
+ "listings": [
+  {
+   "key": "yamama-2b2",
+   "property": "salamah-yamama",
+   "title": "شقة غرفتين وصالة وحمامين، ممشى اليمامة",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 2,
+   "units_count": null,
+   "description": "شقة مفروشة من غرفتي نوم وصالة ومطبخ وحمامين في حي السلامة قرب ممشى اليمامة. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. حدد عدد الشقق من هذا النموذج من أصل 19 شقة.",
+   "photos": [
+    "/units/yamama-2b2/01.jpg",
+    "/units/yamama-2b2/02.jpg",
+    "/units/yamama-2b2/03.jpg",
+    "/units/yamama-2b2/04.jpg",
+    "/units/yamama-2b2/05.jpg",
+    "/units/yamama-2b2/06.jpg",
+    "/units/yamama-2b2/07.jpg",
+    "/units/yamama-2b2/08.jpg"
+   ]
+  },
+  {
+   "key": "yamama-4",
+   "property": "salamah-yamama",
+   "title": "شقة غرفتين وصالة، ممشى اليمامة (شقة 4)",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 1,
+   "units_count": 1,
+   "description": "شقة مفروشة من غرفتي نوم وصالة ومطبخ في حي السلامة قرب ممشى اليمامة. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. راجع عدد الحمامات.",
+   "photos": [
+    "/units/yamama-4/01.jpg",
+    "/units/yamama-4/02.jpg",
+    "/units/yamama-4/03.jpg",
+    "/units/yamama-4/04.jpg",
+    "/units/yamama-4/05.jpg",
+    "/units/yamama-4/06.jpg",
+    "/units/yamama-4/07.jpg"
+   ]
+  },
+  {
+   "key": "yamama-5",
+   "property": "salamah-yamama",
+   "title": "شقة غرفتين وصالة، ممشى اليمامة (شقة 5)",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 1,
+   "units_count": 1,
+   "description": "شقة مفروشة من غرفتي نوم وصالة ومطبخ في حي السلامة قرب ممشى اليمامة. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. راجع عدد الحمامات. يوجد فيديو لهذه الشقة في الدرايف لم يرفع بعد.",
+   "photos": [
+    "/units/yamama-5/01.jpg",
+    "/units/yamama-5/02.jpg",
+    "/units/yamama-5/03.jpg",
+    "/units/yamama-5/04.jpg",
+    "/units/yamama-5/05.jpg",
+    "/units/yamama-5/06.jpg",
+    "/units/yamama-5/07.jpg"
+   ]
+  },
+  {
+   "key": "yamama-6",
+   "property": "salamah-yamama",
+   "title": "شقة غرفتين وصالة، ممشى اليمامة (شقة 6)",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 1,
+   "units_count": 1,
+   "description": "شقة مفروشة من غرفتي نوم وصالة وركن طعام في حي السلامة قرب ممشى اليمامة. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. راجع عدد الحمامات. الصور قليلة (4)، يفضل إضافة صور المطبخ والحمام.",
+   "photos": [
+    "/units/yamama-6/01.jpg",
+    "/units/yamama-6/02.jpg",
+    "/units/yamama-6/03.jpg",
+    "/units/yamama-6/04.jpg"
+   ]
+  },
+  {
+   "key": "rami-a",
+   "property": "salamah-rami",
+   "title": "شقة غرفتين وصالة وحمامين، حديقة رامي",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 2,
+   "units_count": 17,
+   "description": "شقة مفروشة من غرفتي نوم وصالة ومطبخ وحمامين في حي السلامة قرب حديقة رامي. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. العدد 17 محسوب من 21 شقة ناقص 3 ونموذج الحمام الواحد، راجعه. يوجد فيديو في الدرايف لم يرفع بعد.",
+   "photos": [
+    "/units/rami-a/01.jpg",
+    "/units/rami-a/02.jpg",
+    "/units/rami-a/03.jpg",
+    "/units/rami-a/04.jpg",
+    "/units/rami-a/05.jpg",
+    "/units/rami-a/06.jpg",
+    "/units/rami-a/07.jpg",
+    "/units/rami-a/08.jpg",
+    "/units/rami-a/09.jpg",
+    "/units/rami-a/10.jpg"
+   ]
+  },
+  {
+   "key": "rami-c",
+   "property": "salamah-rami",
+   "title": "شقة غرفتين ومجلس وصالة وحمامين، حديقة رامي",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 2,
+   "units_count": 3,
+   "description": "شقة مفروشة من غرفتي نوم ومجلس وصالة ومطبخ وحمامين في حي السلامة قرب حديقة رامي. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. يوجد فيديو في الدرايف لم يرفع بعد.",
+   "photos": [
+    "/units/rami-c/01.jpg",
+    "/units/rami-c/02.jpg",
+    "/units/rami-c/03.jpg",
+    "/units/rami-c/04.jpg",
+    "/units/rami-c/05.jpg",
+    "/units/rami-c/06.jpg",
+    "/units/rami-c/07.jpg",
+    "/units/rami-c/08.jpg",
+    "/units/rami-c/09.jpg",
+    "/units/rami-c/10.jpg"
+   ]
+  },
+  {
+   "key": "rami-b",
+   "property": "salamah-rami",
+   "title": "شقة غرفتين وصالة وحمام، حديقة رامي",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 1,
+   "units_count": 1,
+   "description": "شقة مفروشة من غرفتي نوم وصالة ومطبخ وحمام في حي السلامة قرب حديقة رامي. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. يوجد فيديو في الدرايف لم يرفع بعد.",
+   "photos": [
+    "/units/rami-b/01.jpg",
+    "/units/rami-b/02.jpg",
+    "/units/rami-b/03.jpg",
+    "/units/rami-b/04.jpg",
+    "/units/rami-b/05.jpg",
+    "/units/rami-b/06.jpg",
+    "/units/rami-b/07.jpg",
+    "/units/rami-b/08.jpg",
+    "/units/rami-b/09.jpg",
+    "/units/rami-b/10.jpg"
+   ]
+  },
+  {
+   "key": "rami-hotel-2br",
+   "property": "salamah-rami-hotel",
+   "title": "شقة فندقية غرفتين وصالة وحمامين، حديقة رامي",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 2,
+   "units_count": 36,
+   "description": "شقة فندقية مفروشة من غرفتي نوم وصالة ومطبخ وحمامين في حي السلامة قرب حديقة رامي. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. استبعدت صورة الاستقبال لأن اللوحة فيها اسم تجاري آخر.",
+   "photos": [
+    "/units/rami-hotel-2br/01.jpg",
+    "/units/rami-hotel-2br/02.jpg",
+    "/units/rami-hotel-2br/03.jpg",
+    "/units/rami-hotel-2br/04.jpg",
+    "/units/rami-hotel-2br/05.jpg",
+    "/units/rami-hotel-2br/06.jpg",
+    "/units/rami-hotel-2br/07.jpg",
+    "/units/rami-hotel-2br/08.jpg",
+    "/units/rami-hotel-2br/09.jpg",
+    "/units/rami-hotel-2br/10.jpg",
+    "/units/rami-hotel-2br/11.jpg",
+    "/units/rami-hotel-2br/12.jpg",
+    "/units/rami-hotel-2br/13.jpg"
+   ]
+  },
+  {
+   "key": "rami-hotel-1br",
+   "property": "salamah-rami-hotel",
+   "title": "شقة فندقية غرفة وصالة وحمام، حديقة رامي",
+   "unit_type": "apartment",
+   "beds": 1,
+   "baths": 1,
+   "units_count": 9,
+   "description": "شقة فندقية مفروشة من غرفة نوم وصالة وحمام في حي السلامة قرب حديقة رامي. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. لا توجد صور لهذا النموذج في الدرايف، أضف الصور.",
+   "photos": []
+  },
+  {
+   "key": "shati-villa6",
+   "property": "shati-villas",
+   "title": "فيلا مفروشة فاخرة، حي الشاطئ (فيلا 6)",
+   "unit_type": "villa",
+   "beds": 0,
+   "baths": 0,
+   "units_count": 1,
+   "description": "فيلا مفروشة من دورين بمجلس وصالة وغرفة طعام ومطبخ وغرف نوم في حي الشاطئ. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. أدخل عدد غرف النوم والحمامات.",
+   "photos": [
+    "/units/shati-villa6/01.jpg",
+    "/units/shati-villa6/02.jpg",
+    "/units/shati-villa6/03.jpg",
+    "/units/shati-villa6/04.jpg",
+    "/units/shati-villa6/05.jpg",
+    "/units/shati-villa6/06.jpg",
+    "/units/shati-villa6/07.jpg",
+    "/units/shati-villa6/08.jpg",
+    "/units/shati-villa6/09.jpg",
+    "/units/shati-villa6/10.jpg",
+    "/units/shati-villa6/11.jpg",
+    "/units/shati-villa6/12.jpg",
+    "/units/shati-villa6/13.jpg"
+   ]
+  },
+  {
+   "key": "shati-villa4",
+   "property": "shati-villas",
+   "title": "فيلا مفروشة فاخرة، حي الشاطئ (فيلا 4)",
+   "unit_type": "villa",
+   "beds": 0,
+   "baths": 0,
+   "units_count": 1,
+   "description": "فيلا مفروشة بمجلس وصالة ومطبخ وغرف نوم في حي الشاطئ. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. أدخل عدد غرف النوم والحمامات.",
+   "photos": [
+    "/units/shati-villa4/01.jpg",
+    "/units/shati-villa4/02.jpg",
+    "/units/shati-villa4/03.jpg",
+    "/units/shati-villa4/04.jpg",
+    "/units/shati-villa4/05.jpg",
+    "/units/shati-villa4/06.jpg",
+    "/units/shati-villa4/07.jpg",
+    "/units/shati-villa4/08.jpg",
+    "/units/shati-villa4/09.jpg",
+    "/units/shati-villa4/10.jpg",
+    "/units/shati-villa4/11.jpg",
+    "/units/shati-villa4/12.jpg",
+    "/units/shati-villa4/13.jpg",
+    "/units/shati-villa4/14.jpg",
+    "/units/shati-villa4/15.jpg",
+    "/units/shati-villa4/16.jpg",
+    "/units/shati-villa4/17.jpg",
+    "/units/shati-villa4/18.jpg"
+   ]
+  },
+  {
+   "key": "shati-studio",
+   "property": "shati-villas",
+   "title": "ستديو ديلوكس مفروش، حي الشاطئ",
+   "unit_type": "studio",
+   "beds": 1,
+   "baths": 1,
+   "units_count": null,
+   "description": "ستديو واسع مفروش بسرير مزدوج وجلسة وطاولة طعام وركن مطبخ وحمام في حي الشاطئ. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. حدد عدد الوحدات من هذا النموذج.",
+   "photos": [
+    "/units/shati-studio/01.jpg",
+    "/units/shati-studio/02.jpg",
+    "/units/shati-studio/03.jpg",
+    "/units/shati-studio/04.jpg",
+    "/units/shati-studio/05.jpg",
+    "/units/shati-studio/06.jpg",
+    "/units/shati-studio/07.jpg",
+    "/units/shati-studio/08.jpg",
+    "/units/shati-studio/09.jpg",
+    "/units/shati-studio/10.jpg",
+    "/units/shati-studio/11.jpg",
+    "/units/shati-studio/12.jpg"
+   ]
+  },
+  {
+   "key": "shati-apt",
+   "property": "shati-villas",
+   "title": "شقة مفروشة بالدور الثاني، حي الشاطئ",
+   "unit_type": "apartment",
+   "beds": 0,
+   "baths": 1,
+   "units_count": null,
+   "description": "شقة مفروشة بالدور الثاني فيها صالة وطاولة طعام ومطبخ في حي الشاطئ. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. أدخل عدد غرف النوم والحمامات وعدد الوحدات.",
+   "photos": [
+    "/units/shati-apt/01.jpg",
+    "/units/shati-apt/02.jpg",
+    "/units/shati-apt/03.jpg",
+    "/units/shati-apt/04.jpg",
+    "/units/shati-apt/05.jpg",
+    "/units/shati-apt/06.jpg",
+    "/units/shati-apt/07.jpg",
+    "/units/shati-apt/08.jpg",
+    "/units/shati-apt/09.jpg",
+    "/units/shati-apt/10.jpg"
+   ]
+  },
+  {
+   "key": "zahra-2br",
+   "property": "zahra-hira",
+   "title": "شقة غرفتين وحمامين، الزهراء شارع حراء",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 2,
+   "units_count": 10,
+   "description": "شقة مفروشة من غرفتي نوم وصالة ومطبخ وحمامين في حي الزهراء على شارع حراء. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. صور الزهراء في مجلد واحد بدون فصل بين النموذجين، راجع توزيعها. يوجد فيديوهان في الدرايف لم يرفعا بعد.",
+   "photos": [
+    "/units/zahra-2br/01.jpg",
+    "/units/zahra-2br/02.jpg",
+    "/units/zahra-2br/03.jpg",
+    "/units/zahra-2br/04.jpg",
+    "/units/zahra-2br/05.jpg",
+    "/units/zahra-2br/06.jpg",
+    "/units/zahra-2br/07.jpg",
+    "/units/zahra-2br/08.jpg",
+    "/units/zahra-2br/09.jpg"
+   ]
+  },
+  {
+   "key": "zahra-1br",
+   "property": "zahra-hira",
+   "title": "شقة غرفة وصالة وحمام، الزهراء شارع حراء",
+   "unit_type": "apartment",
+   "beds": 1,
+   "baths": 1,
+   "units_count": 32,
+   "description": "شقة مفروشة من غرفة نوم وصالة ومطبخ وحمام في حي الزهراء على شارع حراء. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. صور الزهراء في مجلد واحد بدون فصل بين النموذجين، راجع توزيعها.",
+   "photos": [
+    "/units/zahra-1br/01.jpg",
+    "/units/zahra-1br/02.jpg",
+    "/units/zahra-1br/03.jpg",
+    "/units/zahra-1br/04.jpg",
+    "/units/zahra-1br/05.jpg"
+   ]
+  },
+  {
+   "key": "rawdah-studio",
+   "property": "rawdah-jasser",
+   "title": "ستديو مفروش مع حمام، الروضة حمد الجاسر",
+   "unit_type": "studio",
+   "beds": 1,
+   "baths": 1,
+   "units_count": null,
+   "description": "ستديو مفروش بسرير مزدوج وجلسة وركن مطبخ وحمام في حي الروضة على شارع حمد الجاسر. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. حدد عدد الوحدات وأضف رابط موقع العمارة. يوجد فيديو في الدرايف لم يرفع بعد.",
+   "photos": [
+    "/units/rawdah-studio/01.jpg",
+    "/units/rawdah-studio/02.jpg",
+    "/units/rawdah-studio/03.jpg",
+    "/units/rawdah-studio/04.jpg",
+    "/units/rawdah-studio/05.jpg"
+   ]
+  },
+  {
+   "key": "rawdah-2br",
+   "property": "rawdah-jasser",
+   "title": "شقة غرفتين وصالة وحمام، الروضة حمد الجاسر",
+   "unit_type": "apartment",
+   "beds": 2,
+   "baths": 1,
+   "units_count": null,
+   "description": "شقة مفروشة من غرفتي نوم وصالة ومطبخ وحمام في حي الروضة على شارع حمد الجاسر. إيجار شهري من شهر إلى 12 شهر، والعقد يوثق في منصة إيجار.",
+   "notes": "أكمل قبل النشر: السعر الشهري، المساحة، رقم ترخيص الإعلان. حدد عدد الوحدات وأضف رابط موقع العمارة.",
+   "photos": [
+    "/units/rawdah-2br/01.jpg",
+    "/units/rawdah-2br/02.jpg",
+    "/units/rawdah-2br/03.jpg",
+    "/units/rawdah-2br/04.jpg",
+    "/units/rawdah-2br/05.jpg",
+    "/units/rawdah-2br/06.jpg",
+    "/units/rawdah-2br/07.jpg"
+   ]
+  }
+ ]
+}

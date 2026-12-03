@@ -124,6 +124,38 @@ async function seedDistricts() {
   } catch (e) { console.error('[db] districts seed failed:', e.message); }
 }
 
+/* عقارات ووحدات المنصة من ملف db/portfolio.json: تضاف مرة واحدة كمسودات ولا تُعدَّل بعدها حتى لا تُمسح تعديلات الإدارة */
+async function seedPortfolio() {
+  try {
+    const file = JSON.parse(fs.readFileSync(path.join(__dirname, 'db', 'portfolio.json'), 'utf8'));
+    const cityId = (await pool.query("select id from cities where name_ar = 'جدة'")).rows[0].id;
+    const ids = {};
+    for (const p of file.properties) {
+      const dId = await districtId(pool, p.district);
+      const r = await pool.query(
+        `insert into properties (slug, name, district_id, lat, lng, map_url, total_units) values ($1,$2,$3,$4,$5,$6,$7)
+         on conflict (slug) do update set slug = excluded.slug returning id`,
+        [p.slug, p.name, dId, p.lat ?? null, p.lng ?? null, p.map_url || null, p.total_units ?? null]);
+      ids[p.slug] = { id: r.rows[0].id, dId };
+    }
+    let n = 0;
+    for (const u of file.listings) {
+      const pr = ids[u.property];
+      if (!pr) continue;
+      const photos = (u.photos || []).filter((x) => /^\/units\/[a-z0-9-]+\/\d{2}\.jpg$/.test(x));
+      const r = await pool.query(
+        `insert into listings (seed_key, property_id, title, unit_type, city_id, district_id, beds, baths, furnished, monthly_price,
+           units_count, description, notes, photos, cover_url, status)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,true,0,$9,$10,$11,$12,$13,'draft')
+         on conflict (seed_key) where seed_key is not null do nothing`,
+        [u.key, pr.id, u.title, u.unit_type, cityId, pr.dId, u.beds, u.baths, u.units_count ?? null, u.description || null, u.notes || null,
+          JSON.stringify(photos), photos[0] || null]);
+      n += r.rowCount;
+    }
+    if (n) console.log('[db] added ' + n + ' portfolio listings as drafts');
+  } catch (e) { console.error('[db] portfolio seed failed:', e.message); }
+}
+
 async function initDb() {
   if (!pool) {
     console.error('[db] DATABASE_URL is not set; the API will answer 503');
@@ -162,6 +194,7 @@ async function initDb() {
         client.release();
       }
       await seedDistricts();
+      await seedPortfolio();
       await ensureOwner();
       await loadTelegramChat();
       manage.startDigest();
@@ -181,7 +214,7 @@ const files = new Map();
 (function load(dir, prefix) {
   for (const name of fs.readdirSync(dir)) {
     const full = path.join(dir, name);
-    if (fs.statSync(full).isDirectory()) { load(full, prefix + name + '/'); continue; }
+    if (fs.statSync(full).isDirectory()) { if (prefix + name !== '/units') load(full, prefix + name + '/'); continue; }
     const ext = path.extname(name).toLowerCase();
     const raw = fs.readFileSync(full);
     const type = TYPES[ext] || 'application/octet-stream';
@@ -213,6 +246,28 @@ function sendStatic(req, res, pathname) {
   if (gz) h['Content-Encoding'] = 'gzip';
   res.writeHead(200, h);
   res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+/* صور وفيديوهات الوحدات تُقرأ من القرص مباشرة (لا تُحمَّل في الذاكرة) مع دعم Range للفيديو */
+const UNITS_DIR = path.join(PUBLIC_DIR, 'units');
+const UNIT_FILE = /^\/units\/([a-z0-9-]{1,60})\/([a-z0-9-]{1,40}\.(jpg|mp4))$/;
+function sendUnitFile(req, res, m) {
+  const full = path.join(UNITS_DIR, m[1], m[2]);
+  fs.stat(full, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'text/plain; charset=utf-8', 'not found', { 'Cache-Control': 'no-store' });
+    const h = { ...SEC_HEADERS, 'Content-Type': m[3] === 'mp4' ? 'video/mp4' : 'image/jpeg', 'Cache-Control': 'public, max-age=2592000', 'Accept-Ranges': 'bytes' };
+    let start = 0, end = st.size - 1, status = 200;
+    const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (r && (r[1] || r[2])) {
+      if (r[1]) { start = Number(r[1]); if (r[2]) end = Math.min(end, Number(r[2])); } else start = Math.max(0, st.size - Number(r[2]));
+      if (start > end || start >= st.size) { res.writeHead(416, { ...SEC_HEADERS, 'Content-Range': 'bytes */' + st.size }); return res.end(); }
+      status = 206; h['Content-Range'] = 'bytes ' + start + '-' + end + '/' + st.size;
+    }
+    h['Content-Length'] = end - start + 1;
+    res.writeHead(status, h);
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(full, { start, end }).on('error', () => res.destroy()).pipe(res);
+  });
 }
 
 function send(res, status, type, body, extra) {
@@ -453,7 +508,8 @@ const PLATFORM_FAL = process.env.PLATFORM_FAL || '1200018629';
 const LICENSED = `l.ad_license_number <> '' and l.license_verified_at is not null and (l.ad_license_expiry is null or l.ad_license_expiry >= (now() at time zone 'Asia/Riyadh')::date)`;
 const PUBLIC_COLS = `l.id::int as id, l.title, l.unit_type, l.monthly_price::float8 as monthly_price, l.beds, l.baths, l.area_m2,
   l.furnished, l.cover_url, l.photos, l.description, l.price_includes, l.price_excludes, l.min_months, l.max_months,
-  l.available_from::text as available_from, l.published_at,
+  l.available_from::text as available_from, l.published_at, l.units_count, l.video_url,
+  case when p.id is null then null else json_build_object('name', p.name, 'map_url', p.map_url, 'lat', p.lat, 'lng', p.lng, 'total_units', p.total_units) end as property,
   case when ${LICENSED} then l.ad_license_number end as ad_license_number,
   case when ${LICENSED} then l.ad_license_link end as ad_license_link,
   case when ${LICENSED} then l.ad_license_expiry::text end as ad_license_expiry,
@@ -464,7 +520,8 @@ const PUBLIC_COLS = `l.id::int as id, l.title, l.unit_type, l.monthly_price::flo
     'platform', a.id is null) as advertiser,
   case when d.id is null then null else json_build_object('name_ar', d.name_ar) end as districts`;
 const PUBLIC_FROM = `from listings l left join districts d on d.id = l.district_id left join advertisers a on a.id = l.advertiser_ref
-  where l.status = 'published' and (a.id is null or a.status = 'approved')`;
+  left join properties p on p.id = l.property_id
+  where l.status = 'published' and l.monthly_price > 0 and (a.id is null or a.status = 'approved')`;
 
 /* ───────── المسارات ───────── */
 async function api(req, res, pathname) {
@@ -559,6 +616,8 @@ const server = http.createServer((req, res) => {
       .catch((e) => { console.error('[media]', e.message); if (!res.headersSent) send(res, 500, 'text/plain', 'error', { 'Cache-Control': 'no-store' }); });
     return;
   }
+  const uf = UNIT_FILE.exec(pathname);
+  if (uf) return sendUnitFile(req, res, uf);
   sendStatic(req, res, /^\/unit\/\d{1,9}$/.test(pathname) ? '/unit.html' : pathname);
 });
 server.requestTimeout = 15000;

@@ -118,7 +118,7 @@
       if (r.some(function (x) { return x.status === 401; })) { show(false); return false; }
       if (r.some(function (x) { return !x.ok; })) { show(true); $('stamp').textContent = 'تعذر تحميل البيانات، حاول مرة ثانية'; render(); return true; }
       S.overview = r[0].body; S.inquiries = r[1].body.inquiries; S.leads = r[1].body.leads;
-      S.units = r[2].body.units; S.districts = r[2].body.districts; S.contracts = r[3].body.contracts;
+      S.units = r[2].body.units; S.districts = r[2].body.districts; S.properties = r[2].body.properties || []; S.contracts = r[3].body.contracts;
       S.payments = r[4].body.payments; S.maintenance = r[5].body.maintenance; S.tg = r[6].body; S.me = r[7].body; S.complaints = r[8].body.complaints; S.advertisers = r[9].body.advertisers; S.reports = r[10].body.reports;
       $('acct').textContent = S.me.name || 'حسابي';
       show(true);
@@ -315,6 +315,19 @@
   function isRega(link) { try { var u = new URL(link); return u.protocol === 'https:' && (u.hostname === 'rega.gov.sa' || /\.rega\.gov\.sa$/.test(u.hostname)); } catch (e) { return false; } }
   function viewUnits(v) {
     v.appendChild(head('الوحدات', S.units.length ? '(' + S.units.length + ')' : '', '+ وحدة', function () { unitForm(null); }));
+    if ((S.properties || []).length) {
+      var pg = el('div', 'grid');
+      S.properties.forEach(function (p) {
+        var c = el('div', 'card'), b = el('div', 'body'), meta = el('div', 'meta');
+        add(meta, p.district ? tag(p.district) : null, p.total_units ? tag(p.total_units + ' وحدة') : null, tag(p.models + ' نماذج'),
+          p.map_url ? tag('رابط الموقع موجود', 'ok') : tag('بدون رابط موقع', 'warn'), p.lat != null ? tag('الإحداثيات مسجلة', 'ok') : null);
+        var act = el('div', 'act');
+        add(act, btn('تعديل العقار', 'soft', function () { propertyForm(p); }));
+        if (p.map_url) { var o = el('a', 'soft', 'فتح الموقع'); o.href = p.map_url; o.target = '_blank'; o.rel = 'noopener'; act.appendChild(o); }
+        add(b, el('div', 'name', p.name), meta, act); c.appendChild(b); pg.appendChild(c);
+      });
+      add(v, el('h3', null, 'العقارات'), pg, el('h3', null, 'الوحدات والنماذج'));
+    }
     var g = el('div', 'grid');
     if (!S.units.length) g.appendChild(empty('لا توجد وحدات', 'أضف أول وحدة لتظهر في الموقع.'));
     S.units.forEach(function (u) {
@@ -329,6 +342,9 @@
         tag(u.furnished ? 'مفروشة' : 'غير مفروشة'), licenceTag(u), u.maintenance_open ? tag('صيانة مفتوحة: ' + u.maintenance_open, 'warn') : null);
       add(body, top, meta);
       if (u.contract) body.appendChild(el('div', 'line', 'المستأجر: ' + u.contract.tenant_name + '، حتى ' + day(u.contract.end_date)));
+      if (u.property) body.appendChild(el('div', 'line', 'العقار: ' + u.property.name + (u.units_count ? '، ' + u.units_count + ' وحدة من هذا النموذج' : '') + '، الصور: ' + ((u.photos || []).length)));
+      if (!(u.monthly_price > 0)) body.appendChild(el('div', 'hint', 'ناقص: السعر الشهري. لا تنشر الوحدة بدونه.'));
+      if (u.property && u.notes) body.appendChild(el('div', 'hint', u.notes));
       if (u.owner_name) body.appendChild(el('div', 'hint', 'المالك: ' + u.owner_name));
       if (u.advertiser) {
         var as = ASTATUS[u.advertiser.status] || ['', ''];
@@ -344,6 +360,21 @@
       add(body, act); add(c, pic, body); g.appendChild(c);
     });
     v.appendChild(g);
+  }
+  function propertyForm(p) {
+    p = p || {};
+    sheet(p.id ? 'تعديل العقار' : 'عقار جديد', function (box) {
+      form(box, [
+        { k: 'name', label: 'اسم العقار', value: p.name, required: true },
+        { k: 'district', label: 'الحي', value: p.district, list: S.districts, half: true },
+        { k: 'total_units', label: 'إجمالي الوحدات', type: 'number', value: p.total_units, half: true },
+        { k: 'map_url', label: 'رابط الموقع في خرائط قوقل', value: p.map_url, ltr: true },
+        { k: 'lat', label: 'خط العرض', value: p.lat, ltr: true, half: true, hint: 'مثال: 21.5934' },
+        { k: 'lng', label: 'خط الطول', value: p.lng, ltr: true, half: true, hint: 'مثال: 39.1512' },
+      ], 'حفظ', function (v) {
+        return api('/api/admin/properties' + (p.id ? '/' + p.id : ''), v).then(saved('تم حفظ العقار', loadAll));
+      });
+    });
   }
   function unitForm(u) {
     u = u || {};
@@ -363,6 +394,9 @@
         { k: 'ad_license_number', label: 'رقم ترخيص الإعلان العقاري', value: u.ad_license_number, ltr: true, half: true },
         { k: 'ad_license_expiry', label: 'انتهاء الترخيص', type: 'date', value: u.ad_license_expiry, half: true },
         { k: 'ad_license_link', label: 'رابط الترخيص من الهيئة', value: u.ad_license_link, ltr: true, hint: 'اختياري. رقم الترخيص يكفي، والرابط يختصر على الزائر خطوة البحث.' },
+        { k: 'property_id', label: 'العقار', type: 'select', value: u.property ? String(u.property.id) : '', options: [['', 'بدون عقار']].concat((S.properties || []).map(function (p) { return [String(p.id), p.name]; })), half: true },
+        { k: 'units_count', label: 'عدد الوحدات من هذا النموذج', type: 'number', value: u.units_count, half: true },
+        { k: 'video_url', label: 'رابط فيديو الوحدة', value: u.video_url, ltr: true, hint: 'اختياري. رابط يوتيوب أو رابط مباشر يبدأ بـ https.' },
         { k: 'owner_name', label: 'اسم المالك', value: u.owner_name, half: true },
         { k: 'owner_phone', label: 'جوال المالك', type: 'tel', value: u.owner_phone, half: true },
         { k: 'notes', label: 'ملاحظات داخلية', type: 'area', value: u.notes },
